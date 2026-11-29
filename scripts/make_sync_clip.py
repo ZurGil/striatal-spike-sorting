@@ -108,13 +108,24 @@ def find_bpod(rec, sid):
 
 
 def find_video(rec, sid):
+    """The session's video, under either name the recorder has produced.
+
+    20261124 was launched against the .rec basename and so is stored as
+    `<sid>.rec.mp4`; 20261125 was launched with --session <sid> and is stored as
+    `<sid>.mp4`. Both spellings are real and both are on Z, so this accepts either
+    rather than making the caller remember which rig night produced which. The
+    .rec form is tried first because that is what the older sessions use.
+    """
     rat_dir = os.path.dirname(os.path.dirname(rec))
+    tried = []
     for base in (rat_dir, os.path.join("Z:\\Gil", os.path.basename(rat_dir))):
-        p = os.path.join(base, "camera_recording", sid, sid + ".rec.mp4")
-        if os.path.isfile(p):
-            return p
-    raise SystemExit("no video at <rat>/camera_recording/%s/%s.rec.mp4 -- pass --video"
-                     % (sid, sid))
+        for name in (sid + ".rec.mp4", sid + ".mp4"):
+            p = os.path.join(base, "camera_recording", sid, name)
+            tried.append(p)
+            if os.path.isfile(p):
+                return p
+    raise SystemExit("no video for %s -- looked for:\n  %s\npass --video"
+                     % (sid, "\n  ".join(tried)))
 
 
 def find_din(rec, sid, line):
