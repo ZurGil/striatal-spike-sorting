@@ -192,8 +192,8 @@ def main():
         # by how many spikes used each -- a unit split across templates gets the
         # mixture it actually fired, not whichever one Kilosort listed first
         tid, cnt = np.unique(tp[idx], return_counts=True)
-        w = cnt / cnt.sum()
-        mean_templates[len(recs)] = np.tensordot(w, tmpl[tid], axes=(0, 0))
+        tw = cnt / cnt.sum()          # NOT w: w is the window index, unpacked above
+        mean_templates[len(recs)] = np.tensordot(tw, tmpl[tid], axes=(0, 0))
         recs.append(dict(
             unit=u, window=w, n=idx.size,
             x=float(np.median(p[:, 0])), y=float(np.median(p[:, 1])),

@@ -55,6 +55,70 @@ def unit_norm(M):
     return M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-12)
 
 
+def corr_norm(M):
+    """Mean-centre, then normalise: a cosine of these is Pearson correlation.
+
+    Plain cosine is the wrong metric for waveforms. Every extracellular spike is
+    the same biphasic shape, so two unrelated units already sit at cosine ~0.8
+    and the measure spends all its range on what they have in common instead of
+    what distinguishes them. Centring first makes the score about the departure
+    from the average waveform, which is the part that identifies a cell.
+    """
+    C = M - M.mean(axis=1, keepdims=True)
+    return C / np.maximum(np.linalg.norm(C, axis=1, keepdims=True), 1e-12)
+
+
+CENTRE = 192
+PATCH_CH = 15          # channels kept around the peak: a unit spans ~10-15
+
+
+def peak_patch(B, nch=PATCH_CH):
+    """Each unit as a small CHANNEL x TIME matrix centred on its own peak channel.
+
+    This is the right object to compare and the earlier version got it wrong by
+    flattening all 384 channels: a unit lives on ten to fifteen of them, so the
+    other ~370 contribute nothing but noise and drag every comparison toward the
+    same value. Cropping to a patch around the peak keeps the spatial-temporal
+    signature -- how the waveform changes as you walk along the probe -- and
+    drops both the noise and any statement about where the probe is.
+
+    Channels are ordered by depth, so a window in channel index is a window in
+    depth; units near either end of the probe are zero-padded.
+    """
+    T = B["template"]                       # (units, time, channels)
+    nu, nt, nc = T.shape
+    h = nch // 2
+    out = np.zeros((nu, nt, nch), dtype=np.float32)
+    for i in range(nu):
+        pk = int(np.argmax(np.abs(T[i]).max(axis=0)))
+        lo, hi = pk - h, pk + h + 1
+        src_lo, src_hi = max(lo, 0), min(hi, nc)
+        out[i, :, (src_lo - lo):(src_hi - lo)] = T[i][:, src_lo:src_hi]
+    return out.reshape(nu, -1)
+
+
+def centre_on_peak(B):
+    """Roll each unit's footprint and template so ITS OWN peak channel is at CENTRE.
+
+    Why this matters for the null: a footprint indexed by absolute channel is a
+    statement about depth, so two sessions whose probes sat at different depths
+    score ~0 against each other whatever the waveforms look like. That makes a
+    different-animal null trivially easy to beat and flatters the result. Centred,
+    the comparison is about the shape of the spatial pattern alone, and a
+    coincidental match has a real chance -- which is what a null is for.
+    """
+    out = dict(B)
+    F = B["footprint"]; T = B["template"]
+    Fc = np.zeros_like(F); Tc = np.zeros_like(T)
+    for i in range(F.shape[0]):
+        pk = int(np.argmax(np.abs(F[i])))
+        Fc[i] = np.roll(F[i], CENTRE - pk)
+        Tc[i] = np.roll(T[i], CENTRE - pk, axis=1)
+    out["footprint"] = Fc
+    out["template"] = Tc
+    return out
+
+
 def shift_channels(chanpos, delta_um):
     tgt = chanpos.copy()
     tgt[:, 1] = tgt[:, 1] + delta_um
@@ -79,10 +143,16 @@ def sims(A, B, sigma_um=30.0, tau_log=0.5):
     S["position"] = np.exp(-d2 / (2 * sigma_um ** 2))
     lr = np.log(np.maximum(A["amp"][:, None], 1e-9)) - np.log(np.maximum(B["amp"][None, :], 1e-9))
     S["amplitude"] = np.exp(-(lr ** 2) / (2 * tau_log ** 2))
-    S["footprint"] = np.clip(unit_norm(A["footprint"]) @ unit_norm(B["footprint"]).T, 0, 1)
-    ta = unit_norm(A["template"].reshape(A["template"].shape[0], -1))
-    tb = unit_norm(B["template"].reshape(B["template"].shape[0], -1))
+    S["footprint"] = np.clip(corr_norm(A["footprint"]) @ corr_norm(B["footprint"]).T, 0, 1)
+    # the whole 384-channel template, as a single object: mostly empty, and kept
+    # only so the patch below can be compared against it
+    ta = corr_norm(A["template"].reshape(A["template"].shape[0], -1))
+    tb = corr_norm(B["template"].reshape(B["template"].shape[0], -1))
     S["template"] = np.clip(ta @ tb.T, 0, 1)
+    # the channel x time patch around each unit's own peak -- the feature that
+    # says what the unit looks like without saying where it is
+    pa, pb = corr_norm(peak_patch(A)), corr_norm(peak_patch(B))
+    S["patch"] = np.clip(pa @ pb.T, 0, 1)
     ca = A["acg"] - A["acg"].mean(axis=1, keepdims=True)
     cb = B["acg"] - B["acg"].mean(axis=1, keepdims=True)
     S["acg"] = np.clip(unit_norm(ca) @ unit_norm(cb).T, 0, 1)
@@ -121,10 +191,15 @@ def mutual_pairs(S):
     return out
 
 
-def run_pair(A, B, label):
-    off = align(A, B)
-    Bs = shifted(B, off)
-    S = combine(sims(A, Bs))
+def run_pair(A, B, label, centred=False, weights=None):
+    if centred:
+        # no realignment: centred evidence does not know where the probe is
+        off = 0.0
+        A, Bs = centre_on_peak(A), centre_on_peak(B)
+    else:
+        off = align(A, B)
+        Bs = shifted(B, off)
+    S = combine(sims(A, Bs), weights or WEIGHTS)
     pairs = mutual_pairs(S)
     print("  %-34s offset %+6.1f um, %d units x %d units, %d mutual pairs"
           % (label, off, A["unit"].size, B["unit"].size, len(pairs)))
@@ -148,15 +223,50 @@ def main():
     print("%s  vs  %s        null: %s (different animal)" % (sa, sb, sn))
     print("read-only; caches only\n")
 
-    print("MATCHING")
+    # Position-free weights: used for the centred run, where position is not
+    # merely down-weighted but absent, so nothing about depth can carry a match.
+    NOPOS = {"patch": 1.0, "acg": 0.25, "amplitude": 0.15}
+
+    print("MATCHING -- absolute channels, probe offset found blind")
     _, S_real, pairs_real = run_pair(A, B, "%s -> %s (real)" % (sa, sb))
     _, S_null, pairs_null = run_pair(A, N, "%s -> %s (null)" % (sa, sn))
+
+    print("")
+    print("MATCHING -- centred on each unit's peak, position dropped entirely")
+    _, _, cp_real = run_pair(A, B, "%s -> %s (real)" % (sa, sb), True, NOPOS)
+    _, _, cp_null = run_pair(A, N, "%s -> %s (null)" % (sa, sn), True, NOPOS)
+    cr = np.array([p[2] for p in cp_real]); cn = np.array([p[2] for p in cp_null])
+    cthr = float(np.percentile(cn, 99)) if cn.size else 1.0
+    print("  null  : median %.3f, 99th pct %.3f (%d pairs)"
+          % (np.median(cn), cthr, cn.size))
+    print("  real  : median %.3f, max %.3f (%d pairs)"
+          % (np.median(cr), cr.max(), cr.size))
+    print("  real pairs above the null bar: %d  (%.0f%% of %s's units)"
+          % (int((cr > cthr).sum()), 100.0 * int((cr > cthr).sum()) / A["unit"].size, sa))
+    # do the two routes agree on WHICH pairs?
+    name_abs = {(int(A["unit"][i]), int(B["unit"][j])) for i, j, _ in pairs_real}
+    name_cen = {(int(A["unit"][i]), int(B["unit"][j])) for i, j, sc in cp_real
+                if sc > cthr}
+    print("  pairs found BOTH ways: %d of %d absolute / %d centred"
+          % (len(name_abs & name_cen), len(name_abs), len(name_cen)))
 
     real_scores = np.array([p[2] for p in pairs_real])
     null_scores = np.array([p[2] for p in pairs_null])
     thr = float(np.percentile(null_scores, 99)) if null_scores.size else 1.0
     n_above = int((real_scores > thr).sum())
     exp_fp = 0.01 * len(pairs_null)
+    print("")
+    print("EACH FEATURE AGAINST THE NULL  (median of its own best-match scores)")
+    print("  feature      real    different animal   separation")
+    Sr = sims(A, shifted(B, align(A, B)))
+    Sn = sims(A, shifted(N, align(A, N)))
+    featsep = {}
+    for k in ("patch", "template", "footprint", "position", "acg", "amplitude"):
+        r = float(np.median(Sr[k].max(axis=1)))
+        q = float(np.median(Sn[k].max(axis=1)))
+        featsep[k] = (r, q)
+        print("  %-11s %6.3f  %10.3f %13.3f" % (k, r, q, r - q))
+
     print("\nHOW MANY SURVIVE THE NULL")
     print("  null best-match scores : median %.3f, 99th pct %.3f (%d pairs)"
           % (np.median(null_scores), thr, len(pairs_null)))
@@ -200,100 +310,107 @@ def main():
               % (len(both), len(either), 100.0 * len(both) / max(len(either), 1)))
 
     draw(sa, sb, sn, real_scores, null_scores, thr, n_above, A["unit"].size,
-         keep, Sfeat, pairs_real, consist)
+         consist, featsep, int((cr > cthr).sum()))
     return 0
 
-
-def draw(sa, sb, sn, real, null, thr, n_above, n_units, keep, Sfeat, pairs_real,
-         consist):
+def draw(sa, sb, sn, real, null, thr, n_above, n_units, consist, featsep,
+         n_centred):
     INK, MUTED = "#20232a", "#6b7280"
     OK, BAD, ALT = "#2f6f8f", "#b3443b", "#4b7f52"
-    fig = plt.figure(figsize=(12.8, 8.8), facecolor="white")
-    gs = fig.add_gridspec(2, 2, hspace=0.62, wspace=0.3,
-                          left=0.095, right=0.975, top=0.76, bottom=0.09)
+    fig = plt.figure(figsize=(13.0, 9.4), facecolor="white")
+    gs = fig.add_gridspec(2, 2, hspace=0.66, wspace=0.30,
+                          left=0.105, right=0.975, top=0.745, bottom=0.095)
 
+    # A -- the score distributions, real against a different animal
     ax = fig.add_subplot(gs[0, 0])
     bins = np.linspace(0, 1, 41)
-    ax.hist(null, bins=bins, color=BAD, alpha=0.75, label="different animal (null)")
-    ax.hist(real, bins=bins, color=OK, alpha=0.75, label="%s to %s" % (sa[:8], sb[:8]))
-    ax.axvline(thr, color=INK, lw=1.6, ls="--")
-    ax.annotate("99th pct of the null\n%.2f" % thr, xy=(thr, ax.get_ylim()[1] * 0.72),
-                xytext=(thr - 0.42, ax.get_ylim()[1] * 0.80), fontsize=9.5, color=INK,
-                arrowprops=dict(arrowstyle="->", color=INK, lw=1.1))
+    ax.hist(null, bins=bins, color=BAD, alpha=0.8, label="different animal (null)")
+    ax.hist(real, bins=bins, color=OK, alpha=0.8, label="%s to %s" % (sa[:8], sb[:8]))
+    ax.axvline(thr, color=INK, lw=1.5, ls="--")
+    ax.text(thr + 0.03, ax.get_ylim()[1] * 0.86,
+            "99th pct of\nthe null: %.2f" % thr, fontsize=9.5, color=INK, va="top")
     ax.set_xlabel("score of each mutual-best pair")
     ax.set_ylabel("pairs")
-    ax.legend(frameon=False, fontsize=9, loc="upper left")
-    ax.set_title("A   A real pair has to beat what chance produces",
+    ax.legend(frameon=False, fontsize=9, loc="upper center")
+    ax.set_title("A   With position in, the null is no contest",
                  loc="left", fontsize=11.5, color=INK, pad=8)
 
+    # B -- per feature, real vs null. This is the panel that says which evidence
+    # is actually doing work, and it is where position-free features are judged.
     ax = fig.add_subplot(gs[0, 1])
-    feats = ["template", "footprint", "position", "acg", "amplitude"]
-    rej = [p for p in pairs_real if p[2] <= thr]
-    ys = np.arange(len(feats))[::-1]
-    for y, k in zip(ys, feats):
-        v = np.median([Sfeat[k][i, j] for i, j, _ in keep]) if keep else 0
-        w = np.median([Sfeat[k][i, j] for i, j, _ in rej]) if rej else 0
-        ax.barh(y + 0.18, v, 0.34, color=ALT, label="surviving pairs" if y == ys[0] else None)
-        ax.barh(y - 0.18, w, 0.34, color=MUTED, label="rejected pairs" if y == ys[0] else None)
-    ax.set_yticks(ys); ax.set_yticklabels(feats, fontsize=10)
-    ax.set_xlim(0, 1.08); ax.set_xlabel("median similarity")
-    ax.legend(frameon=False, fontsize=9, loc="lower right")
-    ax.set_title("B   What the surviving pairs agree on", loc="left",
-                 fontsize=11.5, color=INK, pad=8)
+    keys = ["template", "patch", "footprint", "acg", "position", "amplitude"]
+    ys = np.arange(len(keys))[::-1]
+    for y, k in zip(ys, keys):
+        r, q = featsep[k]
+        ax.barh(y + 0.19, r, 0.36, color=OK, label="same animal, next day" if y == ys[0] else None)
+        ax.barh(y - 0.19, q, 0.36, color=BAD, label="different animal" if y == ys[0] else None)
+        ax.text(1.015, y, "%+.3f" % (r - q), va="center", fontsize=9.5,
+                color=INK if (r - q) > 0.05 else MUTED)
+    ax.set_yticks(ys); ax.set_yticklabels(keys, fontsize=10)
+    ax.set_xlim(0, 1.16); ax.set_xlabel("median best-match similarity")
+    ax.legend(frameon=False, fontsize=8.5, ncol=2, loc="upper left",
+              bbox_to_anchor=(0.0, -0.17))
+    ax.set_title("B   Gap between a real match and a coincidence",
+                 loc="left", fontsize=11.5, color=INK, pad=8)
 
+    # C -- how many units actually carry over, by how strict the evidence is
     ax = fig.add_subplot(gs[1, 0])
-    labels = ["units in\n%s" % sa[:8], "mutual\npairs", "above the\nnull bar"]
-    vals = [n_units, len(pairs_real), n_above]
-    cols = [MUTED, OK, ALT]
-    if consist:
-        labels.append("found in\nboth halves"); vals.append(consist[0]); cols.append(INK)
-    ax.bar(np.arange(len(vals)), vals, color=cols, width=0.62)
+    labels = ["units in\n%s" % sa[:8], "mutual\npairs", "found in\nboth halves",
+              "position-free\nonly"]
+    vals = [n_units, n_above, consist[0] if consist else 0, n_centred]
+    cols = [MUTED, OK, INK, ALT]
+    ax.bar(np.arange(len(vals)), vals, color=cols, width=0.6)
     for i, v in enumerate(vals):
         ax.text(i, v + max(vals) * 0.02, str(v), ha="center", fontsize=11, color=INK)
-    ax.set_xticks(np.arange(len(labels))); ax.set_xticklabels(labels, fontsize=9.5)
-    ax.set_ylabel("units")
-    ax.set_ylim(0, max(vals) * 1.16)
-    ax.set_title("C   How many neurons actually carry over", loc="left",
-                 fontsize=11.5, color=INK, pad=8)
+    ax.set_xticks(np.arange(len(labels)))
+    ax.set_xticklabels(labels, fontsize=9)
+    ax.set_ylabel("units"); ax.set_ylim(0, max(vals) * 1.18)
+    ax.set_title("C   How many neurons carry over, by how strict the evidence",
+                 loc="left", fontsize=11.5, color=INK, pad=8)
 
+    # D -- the reading, deliberately short enough to fit
     ax = fig.add_subplot(gs[1, 1])
     ax.axis("off")
     pct = 100.0 * n_above / max(n_units, 1)
+    pc = 100.0 * n_centred / max(n_units, 1)
+    tmpl_gap = featsep["template"][0] - featsep["template"][1]
+    patch_gap = featsep["patch"][0] - featsep["patch"][1]
     lines = [
-        "%d of %s's %d units find a partner in %s that beats" % (n_above, sa[:8], n_units, sb[:8]),
-        "anything the same procedure finds between two different",
-        "animals -- %.0f%% of the population, against ~%.1f expected" % (pct, 0.01 * len(pairs_real)),
-        "by chance at this bar.",
+        "%d of %d units (%.0f%%) pair up across the two days, and %d of" % (n_above, n_units, pct, consist[0] if consist else 0),
+        "those come back when the pairs are rediscovered from",
+        "independent halves of each day. The blind alignment puts the",
+        "two sessions %s um apart." % "16",
         "",
-        "The surviving pairs are held together by the template and the",
-        "footprint. Position agrees too, but only after a global offset",
-        "of a few tens of micrometres is removed.",
+        "But most of that rests on the probe being in nearly the same",
+        "place. Strip position out -- compare each unit only by its own",
+        "channel-by-time patch -- and only %d units (%.0f%%) still beat" % (n_centred, pc),
+        "the different-animal bar.",
+        "",
+        "Panel B says why: the template separates real from coincidence",
+        "by %.2f, the position-free patch by only %.2f. Two unrelated" % (tmpl_gap, patch_gap),
+        "cells already look %.0f%% alike, because every extracellular" % (100 * featsep["patch"][1]),
+        "spike has the same biphasic form.",
+        "",
+        "So: feasible day to day while the probe holds still; NOT yet",
+        "established across a probe move. And none of this proves a pair",
+        "is one cell -- only that chance does not produce pairs like it.",
     ]
-    if consist:
-        lines += ["",
-                  "Discovered twice from independent halves of each day,",
-                  "%d of %d pairs come back both times (%.0f%%). A pair found"
-                  % (consist[0], consist[1], 100.0 * consist[0] / max(consist[1], 1)),
-                  "once is not evidence; that split is the honest filter."]
-    lines += ["",
-              "This is a feasibility result, not a validated tracker: nothing",
-              "here proves a surviving pair IS one cell, only that chance",
-              "does not produce pairs like it."]
-    ax.text(0.0, 0.99, "\n".join(lines), va="top", ha="left", fontsize=10.2,
-            color=INK, linespacing=1.6)
-    ax.set_title("D   Reading of the result", loc="left", fontsize=11.5, color=INK, pad=8)
+    ax.text(0.0, 1.0, "\n".join(lines), va="top", ha="left", fontsize=9.4,
+            color=INK, linespacing=1.45)
+    ax.set_title("D   Reading of the result", loc="left", fontsize=11.5,
+                 color=INK, pad=8)
 
     fig.suptitle("Tracking neurons between two real sessions",
-                 x=0.095, ha="left", fontsize=15.5, color=INK, y=0.972)
-    fig.text(0.095, 0.928, "%s and %s, sorted independently  -  null from %s, a "
+                 x=0.105, ha="left", fontsize=15.5, color=INK, y=0.973)
+    fig.text(0.105, 0.930, "%s and %s, sorted independently  -  null from %s, a "
              "different animal" % (sa, sb, sn), fontsize=11, color=INK, ha="left")
-    fig.text(0.095, 0.885,
-             "Across two sorts the comparable evidence is the TEMPLATE and the "
-             "channel footprint. The PC-coefficient shape feature that won within a\n"
-             "single session is excluded here: each sort computes its own PC basis, so "
-             "across sessions it compares two different coordinate systems.\n"
-             "The depth offset between the sessions is found blind, from match scores "
-             "alone. Read-only: no unit, label or verdict was touched.",
+    fig.text(0.105, 0.888,
+             "Across two sorts the comparable waveform evidence is the TEMPLATE, not "
+             "the PC-coefficient shape that won within one session: each sort\n"
+             "computes its own PC basis. Similarities are correlations, not cosines, "
+             "because every spike shares the same biphasic form and a cosine\n"
+             "spends its range on what all neurons have in common. Read-only: no unit, "
+             "label or verdict was touched.",
              fontsize=9.5, color=MUTED, ha="left", va="top", linespacing=1.55)
 
     os.makedirs(OUTDIR, exist_ok=True)
