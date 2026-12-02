@@ -11835,3 +11835,66 @@ clock.
 
 **One session, two videos, one neural timebase:** `20261202_083201` (block 1, 96.1 % anchored)
 and `20261202_101446` (block 2, anchored on its own first pulse).
+
+### Closing it out: the session stopped, and both blocks survived
+
+Gil stopped the camera and then the recording at 12:57 (`.rec` last write 12:57:02,
+401,725,234,753 B; `trodesexport` started 12:57:22 and the archive watcher picked it up).
+Before giving a verdict I had to rule out the one failure that would have been invisible: a
+SECOND dropout inside block 2. A sparse timestamp probe over the whole file settles it.
+
+**The sparse probe, written up properly this time** (`scripts/sparse_gap_probe.py`). The
+absolute sample counter at packet offset 84 keeps running through a dropout while `probe1.dat`
+rows stay contiguous, so `d = (ts - ts[0]) - (idx - idx[0])` is a step function of packet
+index that is flat everywhere and rises by exactly the size of each gap. Reading 4 bytes at
+30,000 probe points costs ~0.1 GB of I/O instead of a 250 GB full pass, and it cannot miss a
+gap — only mislocate one to within a probe interval, which a binary search then pins down.
+One caveat worth remembering: `linspace().astype(int64)` makes the probe stride alternate
+between 15,644 and 15,645 packets, so each measured step carries +/-1 sample of granularity.
+The exact gap size stays the full-resolution figure, 7,323,809 samples.
+
+Result over all 469,304,883 packets (15,643.496 s of kept samples, 15,887.623 s of wall time):
+
+```
+total missing samples across the file: 7323808 (244.127 s)
+intervals containing a gap: 1
+  gap somewhere in packets 121866896..121882540  (4062.230..4062.751 s)
+clean from packet 121882540 (4062.751 s) to the end: 11580.745 s with no gap
+```
+
+Exactly one gap in the whole session. That is the finding that makes block 2 trustworthy.
+
+**Verdict per block.** Both are syncable; nothing was deleted.
+
+| | ChunkFrameID span | frames | anchored | note |
+|---|---|---|---|---|
+| block 1 `20261202_083201.mp4` | 97,869,370 .. 98,120,871 | 251,502 | 241,781 (96.1 %) | tail 9,721 frames / 162.0 s has no pulse |
+| block 2 `20261202_101446.mp4` | 98,120,873 .. 98,705,092 | 584,220 | 584,220 (100 %) | anchor = sample 184,820,847, wall 6,149.278 s |
+
+826,001 of 835,722 frames keep exact neural time, 98.84 %. Both blocks reported 0 incomplete
+frames and strictly consecutive IDs, which is what lets the ID act as a clean index.
+
+**Two independent checks that block 2 is whole**, neither of which relies on the camera's
+clock. It starts 1,842.9 s after the dropout ends, so no gap can lie inside it. And its last
+frame lands at wall 15,887.057 s against a recording that ends at 15,887.623 s — a margin of
+**0.57 s**. A block that began on a known pulse and ends half a second inside the recording is
+covered end to end; if frames had been lost the two ends could not both land where they do.
+
+**A correction to the dead window.** I wrote 34.8 min above. That is pulse-to-pulse
+(4,062.249 -> 6,149.278 s). From the camera's side the window with no video is block 1's last
+FRAME to block 2's first pulse, 4,224.3 -> 6,149.278 s = 1,925.0 s = **32.1 min**. Use the
+32.1 min figure when describing what was not filmed; the 2,087.0 s figure is the interval with
+no pulses, which is a different quantity.
+
+**Why block 1's tail must be marked unanchored rather than extrapolated.** Its last pulse is at
+wall 4,062.242 s, which is the dropout instant to within a frame. The 9,721 frames after it
+were written by a free-running camera across a boundary where the neural clock itself was
+absent, so extrapolating them at 59.9951 Hz would invent timestamps for the one stretch where
+we have no evidence. They are real video; they are just not on the neural timebase.
+
+Figure: `outputs/camera_sync/two_block_sync_20261202.png`.
+
+Still open: the gap-aware frame mapping in `camera_frame_times.py` (Gil deferred it to after
+the session, which has now ended); the exact Din8 pulse counts per block, to be read from the
+extracted DIO with `scripts/count_din8_pulses.py` once `trodesexport` finishes; and why Trodes
+stalled for 244 s in the first place, which is still unknown.
