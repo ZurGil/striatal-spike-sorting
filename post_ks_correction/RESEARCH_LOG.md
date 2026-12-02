@@ -11898,3 +11898,55 @@ Still open: the gap-aware frame mapping in `camera_frame_times.py` (Gil deferred
 the session, which has now ended); the exact Din8 pulse counts per block, to be read from the
 extracted DIO with `scripts/count_din8_pulses.py` once `trodesexport` finishes; and why Trodes
 stalled for 244 s in the first place, which is still unknown.
+
+### The Din8 reconciliation, and the one-frame error it caught
+
+The export finished at 15:07 and the extracted DIO settles everything the sparse
+probe could only predict. `scripts/count_din8_pulses.py` on
+`20261202_083201.dio_Controller_Din8.dat`: 1,652,005 state changes, **826,002
+complete pulses**, one inter-pulse silence of 2,087.035 s splitting the train
+into exactly two blocks.
+
+| | pulses on Din8 | frames the camera wrote | difference |
+|---|---|---|---|
+| block 1 | 241,781 | 251,502 | -9,721 (the unanchored tail) |
+| block 2 | 584,221 | 584,220 | **+1** |
+
+Block 1 came out at the predicted 241,781 to the frame. The number that matters
+more is the one that is boring: **zero inter-pulse intervals above 1.5x the modal
+16.6667 ms inside either block**. Not a single frame was dropped anywhere in
+either one; both run at 59.9951 Hz over their whole length.
+
+**Block 2's extra pulse is at the start, and arithmetic says so.** Block 1's last
+ChunkFrameID is 98,120,871 and block 2's first is 98,120,873, so exactly one
+exposure (98,120,872) happened and was never saved -- the camera's first frame
+after the restart. That is the same event as the extra pulse. If the unsaved
+frame were at the END of block 2 instead, 98,120,872 would be a second loss and
+the block would need 584,222 pulses; it has 584,221. So the anchor for block 2 is
+the SECOND pulse, sample **184,821,347** (wall 6,149.2947 s), not the first at
+184,820,847 / 6,149.2781 s. Anchoring on the first would shift all 584,220 frames
+by one frame with nothing to flag it. Two machines recorded the same lost frame
+independently, which is the only reason it was catchable at all.
+
+**Block 1's tail costs us nothing, and this is better than "unanchored" sounded.**
+The fall of block 1's last pulse was swallowed by the dropout and only observed
+when acquisition resumed, at wall 4,306.376 s -- which also dates the resume to
+the sample. Working backwards, the dropout began at sample 122,209,964, 6.0 ms
+after that last rise, i.e. in the middle of its exposure. The 9,721 tailing
+frames end at wall 4,224.3 s, **82 s before the stream comes back**. They are
+unanchored because there is nothing to anchor them to, not because an anchor was
+lost: no neural data exists anywhere in that window. Every frame that has neural
+data behind it has an exact timestamp.
+
+That DIO-derived gap, 244.133 s, is a third independent measurement against the
+packet probe's 244.127 s -- 6 ms apart over 244 s, 25 ppm.
+
+**Copy and verification.** `trodesexport` finished 15:07:23 (13 files, 711.6 GiB)
+and the watcher copied it to Z by 16:54, robocopy exit 1. Sizes matched; then a
+sampled content hash (full sha256 on everything up to 2 GiB, 16-32 windows of
+32 MiB on `probe1.dat` and the `.rec`, first and last chunk always included)
+passed on all 13 files. A full byte-for-byte sha256 of both F sessions is running
+before anything is deleted -- a sampled check is not what you delete an
+irreplaceable `.rec` on.
+
+Figure (updated): `outputs/camera_sync/two_block_sync_20261202.png`.
