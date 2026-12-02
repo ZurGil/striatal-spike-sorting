@@ -94,6 +94,15 @@ CLUSTER_EXTRAS = [
     "session_timeline_%s.json",
     "merge_candidates_%s.json",
     "raw_trace_snippets_%s.json",
+    # From 2026-12-02 the cluster also runs build_cluster_windows.py (step 6c). Without
+    # these two the page falls back to the single pooled chunk from step 6a, whose
+    # points carry no unit label and no window -- the scatter then shows no checkboxes,
+    # no counts, and a legend reading "unit null" for every neighbour. The basis file
+    # is copied too: the page does not need it, but applying a hand-drawn region to
+    # every spike afterwards does, and it has to be the SAME basis the points were
+    # drawn in.
+    "cluster_windows_%s.json",
+    "cluster_basis_%s.json",
 ]
 
 
@@ -471,7 +480,7 @@ def check(sid, page, gain, with_traces, n_trace_docs, biggest_shard,
     return problems, size, len(review), in_range, analysed
 
 
-def save_to_z(sid, rec, page, gain, extra):
+def save_to_z(sid, rec, page, gain, extra, publish_parts):
     """Dated build folder on Z. Strictly additive: nothing is overwritten or removed."""
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
     dest = os.path.join(rec, sid + ".kilosort", "review", "tool", "build_" + stamp)
@@ -501,13 +510,25 @@ def save_to_z(sid, rec, page, gain, extra):
         "built_by": "scripts/build_review_for_session.py",
         "files": files,
         "uv_per_bit": gain,
+        # The page FETCHES data/cluster_points/shard_<n>.json and
+        # data/raw_traces/shard_<n>.json at runtime, so every shard has to be published
+        # beside it. This stanza used to name merge_candidates.json and nothing else --
+        # a hardcoded literal that ignored the very file lists this script writes -- and
+        # following it produced a tool whose scatter and raw-trace panels were silently
+        # empty. It now points at those lists instead, so it cannot drift from them
+        # again. They are already split to respect the 64 MB / 255 file publish limit:
+        # publish each part in turn to the SAME url, because files left out of a publish
+        # are kept.
         "publish": {
             "file_path": "outputs/%s" % os.path.basename(page),
-            "files": {"data/merge_candidates.json":
-                      "outputs/merge_candidates_%s.json" % sid},
+            "files_parts": ["outputs/%s" % os.path.basename(p)
+                            for p in publish_parts],
+            "n_files": sum(len(json.load(open(p, encoding="utf-8")))
+                           for p in publish_parts),
             "capabilities": {"db": {}, "downloads": True},
-            "note": "pass the EXISTING artifact url to keep its verdicts; publishing "
-                    "without one makes a new artifact with an empty database",
+            "note": "publish every part to the same url, in order. Pass the EXISTING "
+                    "artifact url to keep its verdicts; publishing without one makes a "
+                    "new artifact with an empty database",
         },
     }
     manifest.update(extra)
@@ -619,6 +640,24 @@ def main():
         % (cp_units, cp_shards, CP_SHARD_SIZE, cp_biggest / 1048576.0))
     pub_files.update(cp_files)
 
+    # Which cloud went into those shards. Said out loud because the difference is
+    # invisible in the file list and very visible in the page: without the windowed
+    # clouds the scatter has no window buttons, no spike counts, and a legend entry
+    # reading "unit null" for every neighbour, since the pooled cloud from step 6a
+    # records no per-point unit. 20261117_084903 was built and published that way
+    # before anyone noticed.
+    windowed = os.path.exists(os.path.join(OUT, "cluster_windows_%s.json" % sid))
+    if windowed:
+        say("    windowed clouds   yes (per-window, per-neighbour, shared PCA basis)")
+    else:
+        say("    windowed clouds   NO -- falling back to step 6a's single pooled chunk.")
+        say("                      The scatter will show no windows, no counts, and")
+        say("                      'unit null' for every neighbour. Run")
+        say("                      scripts/build_cluster_windows.py %s --rec-root <root>"
+            % sid)
+        say("                      (RIS step 6c does this for sessions sorted from")
+        say("                      2026-12-02 onward) and build this again.")
+
     pub_files["data/merge_candidates.json"] = \
         "outputs/merge_candidates_%s.json" % sid
     # One publish carries at most 255 files and 64 MB. A 543-unit session's shards
@@ -671,7 +710,11 @@ def main():
                           "n_pairs_in_range": in_range,
                           "n_pairs_analysed": analysed,
                           "n_units_with_raw_traces": with_traces,
-                          "n_raw_trace_shards": n_shards})
+                          "n_raw_trace_shards": n_shards,
+                          "cluster_points_format":
+                              "cluster_windows/2" if windowed
+                              else "raw_cluster_points/pooled-single-chunk"},
+                         files_paths)
         say("\n=== saved on Z")
         say("    %s" % dest)
         say("    the page, merge_candidates.json and a MANIFEST.json naming both "

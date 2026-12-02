@@ -248,6 +248,25 @@ run_step "STEP 6b/11 raw separation metric" \
     "${PY} ${CODE}/raw_separation_metric_session.py ${SESSION} ${REC_ROOT}" \
     ${PY} "${CODE}/raw_separation_metric_session.py" "${SESSION}" "${REC_ROOT}"
 
+# 6a keeps ONE 120 s chunk per unit -- a different chunk for each unit -- and pools
+# every neighbour into one unlabelled "other" cloud. The review page's scatter then
+# has no window checkboxes, no per-neighbour colours and no spike counts, and every
+# legend entry reads "unit null". That is exactly what 20261117_084903 shipped with.
+# build_cluster_windows.py keeps all ten windows, labels each point with the unit it
+# matched, and fits ONE PCA basis per channel so the windows share coordinates. It
+# reads window-major (each span once, all channels detected from it) rather than
+# channel-major, which is ~8 minutes here instead of ~3 hours.
+#
+# 6a is NOT removed: step 9 still joins its pooled cloud onto every unit as
+# `cluster_points`, and raw_separation_metric reads the same detections. The two
+# coexist -- the windowed clouds supersede the pooled ones only in the panel.
+#
+# Note the argument shape: this script takes --rec-root as a FLAG, not positionally
+# like its neighbours above.
+run_step "STEP 6c/11 windowed cluster points" \
+    "${PY} ${CODE}/build_cluster_windows.py ${SESSION} --rec-root ${REC_ROOT}" \
+    ${PY} "${CODE}/build_cluster_windows.py" "${SESSION}" --rec-root "${REC_ROOT}"
+
 # ---------------------------------------------------------------------------
 # STEPS 7-11  everything the review page needs, computed while the raw file is here.
 #
