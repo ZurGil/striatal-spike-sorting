@@ -18,7 +18,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Source,
     [Parameter(Mandatory=$true)][string]$Dest,
     [int]$PollSeconds = 60,
-    [int]$StableChecks = 3
+    [int]$StableChecks = 3,
+    [double]$WaitForStartHours = 12
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,6 +41,50 @@ function Fingerprint($path) {
 
 Say "watching $src"
 if (-not (Test-Path $src)) { Say "no such folder: $src"; exit 2 }
+
+# 0. wait for the exporter to START, if it has not yet
+#
+# The recording is usually on disk before anyone opens the export dialog, so
+# being told "copy it when the export is done" most often means the export has
+# not begun. Exiting here would make this a command you can only run during the
+# right two-hour window; waiting makes it one you can run the moment the
+# recording stops. If the pieces are already on disk and nothing is running,
+# the export is finished and there is nothing to wait for.
+function ExportComplete($path, $sid) {
+    foreach ($rel in @("$sid.kilosort\$sid.probe1.dat",
+                       "$sid.kilosort\$sid.timestamps.dat")) {
+        if (-not (Test-Path (Join-Path $path $rel))) { return $false }
+    }
+    return $true
+}
+
+if (-not (Get-Process -Name trodesexport -ErrorAction SilentlyContinue)) {
+    if (ExportComplete $src $Session) {
+        Say "trodesexport is not running and the export is already on disk"
+    } elseif ($WaitForStartHours -le 0) {
+        Say "trodesexport is not running and there is no export -- nothing to wait for"
+        exit 7
+    } else {
+        $deadline = (Get-Date).AddHours($WaitForStartHours)
+        Say ("waiting for trodesexport to start (up to {0:N1} h, until {1:HH:mm})" -f `
+             $WaitForStartHours, $deadline)
+        while ($true) {
+            if (Get-Process -Name trodesexport -ErrorAction SilentlyContinue) {
+                Say "trodesexport has started"
+                break
+            }
+            if (ExportComplete $src $Session) {
+                Say "the export appeared without the process being seen -- carrying on"
+                break
+            }
+            if ((Get-Date) -gt $deadline) {
+                Say "trodesexport never started within the deadline -- giving up, nothing copied"
+                exit 7
+            }
+            Start-Sleep -Seconds $PollSeconds
+        }
+    }
+}
 
 # 1. wait for the exporter to exit
 while ($true) {
