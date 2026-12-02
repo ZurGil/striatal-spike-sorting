@@ -11767,3 +11767,71 @@ drops its frame rate. Within that bound it is an image-quality decision, not a s
 **Archive, same day.** `20261123_090039` copied to `Z:\Gil\Popper\20261123_090039.rec` —
 all 11 files, recursive size diff clean, `.rec` 406,857,052,994 B. The 190-byte mismatch seen
 mid-copy was `/J` preallocation, not a truncated file. Nothing deleted from F (760 GB free).
+
+---
+
+## 2026-12-02 — Trodes dropped 244 s mid-session, and the camera took the blame for it
+
+**Gil's report:** *"data stopped streaming in the middle of the session, i had to tell filr
+agent to stop the camera."* He was right in the most literal way, and I spent the first hour
+diagnosing the wrong component.
+
+**What the recording says.** Read live out of the open `.rec` on `20261202_083201`, no export
+needed. Din8 carried 241,781 rising edges against the camera's 251,502 written frames — more
+frames than pulses, which is the opposite of a writer stall. The train was immaculate to the
+moment it quit: 0 intervals above 1.5x median, jitter std 6.9 us, 59.9951 Hz, then nothing.
+First edge 32.246 s in, last at 4,062.249 s.
+
+**The cause, read from the hardware's own counter.** Across ONE packet boundary at 4,062.249 s
+the timestamp jumps by exactly 7,323,809 samples = 244.127 s. The MCU never stopped counting,
+so acquisition never stopped; the packets simply never reached the file, and the stream
+resumed by itself 244 s later. Every consecutive packet across all 138 M of them was checked:
+exactly one gap in the whole recording, and a sparse re-probe later found no others. 793 GB
+free on F, and my own reads of the file began eleven minutes after the event, so neither
+explains it. Root cause still unknown.
+
+**Why it looked like a camera fault, which is the lesson.** The pulse IS the camera's shutter,
+so when nothing is being written a perfectly healthy camera leaves no trace at all. I read the
+short final pulse — 6.07 ms high against a 9.96 ms mean — as the line dying mid-exposure. It
+was the *recording* ending mid-exposure. The camera side was clean on every independent check
+the other session could run: 251,502 rows all `status="written"`, zero incomplete, frame IDs
+strictly consecutive with every diff exactly 1, and `record.py` touching `LineSource` once
+before `BeginAcquisition()` and never again.
+
+**What it cost.** 244.1 s of neural data, unrecoverable. 241,781 frames (96.1 %) keep exact
+neural timestamps because everything before the gap is untouched; 9,721 frames fall inside the
+gap with no anchor. Gil's call: *"i wont stop the session, because the trials with neural data
+are more important then the camera"* — the session kept running, and the video is kept whole
+with the orphan tail flagged rather than trimmed.
+
+**The pipeline already handles the splice.** `units_spikes.load_spike_arrays` maps each spike's
+`probe1.dat` row through `timestamps.dat` to an absolute Trodes sample rather than dividing the
+index by the rate, so spike times stay correct across the join; `find_recording_gaps` reads the
+jump and `gap_overlap_s` flags the straddling trials into `recording_gaps`. Added 2026-10-15,
+and it covers this session with no change. What is NOT handled is Kilosort, which sees an
+abrupt splice at `probe1.dat` row 121,867,459 — check the drift map after the sort.
+
+**The real exposure, and the fix Gil asked for.** We got lucky that the dropout landed at the
+END. A 244 s stall in the MIDDLE with the camera still running would have left 14,647 pulses
+missing from the middle of the train, and "frame i = pulse i" would have mis-assigned EVERY
+frame after the gap by four minutes — silently, with nothing in either file looking wrong. The
+fix is to stop counting pulses globally: segment the train at each recording gap, reconstruct
+the frames missed inside each gap from the exact MCU gap length times the measured rate
+(244.127 s x 59.9951 Hz = 14,647, an integer to far under one frame), and reconcile the
+segments against the camera's ChunkFrameID log. "Pulses != frames" then becomes a
+reconciliation that only refuses when the two accounts genuinely disagree. Gil's instruction:
+build it after this session ends. Not built yet.
+
+**Camera restarted mid-session, and the second block is anchored.** The other session
+correctly refused to act on an approval relayed through me and waited for Gil directly — right
+call. New camera session `20261202_101446`. Measured from the raw packets: 240 rising edges in
+4 s, interval median 16.67 ms (min 16.63, max 16.70), duty 0.5976 for a 10 ms exposure. First
+pulse of block 2 located by binary search over 16 probes of 0.2 s each, so ~80 MB read instead
+of a 50 GB pass: **packet 177,154,534, absolute Trodes sample 184,820,847, 6,149.278 s into the
+recording**. Dead window between blocks 2,087.0 s (34.8 min). The camera PC estimated its own
+start at 10:14:53 +/- 1 s; the pulse puts it near 10:14:36 against a recording start of
+08:32:07, and the ~17 s disagreement is exactly why the anchor is the pulse and never a wall
+clock.
+
+**One session, two videos, one neural timebase:** `20261202_083201` (block 1, 96.1 % anchored)
+and `20261202_101446` (block 2, anchored on its own first pulse).
