@@ -1,0 +1,15 @@
+VERDICT DUMP -- 20261117_084903
+written 2026-12-02T13:38:01 from the review tool's live database
+source  https://claude.ai/artifact/BwNkkZPecxPv8295G7msxH collections verdicts, merge_verdicts, trial_selections
+
+unit verdicts        309   {'mua': 144, 'good': 160, 'noise': 5}
+merge verdicts        72   {'separate': 7, 'merge': 62, 'unsure': 3}
+trial selections      12   
+
+Gil reported the review of this session finished on 2026-12-02. Applies to kilosort4/ (the sort of record).
+
+sha256                                                            file
+29335d8832c82a0844cce31d19491edf56764f5500a7435a1642a58f86a9a797  manual_verdicts.csv  13446 bytes
+429b02dd44246ba350f0f8766119a77f34d8f2a3735db6a0904df0ded1c7e7b2  merge_verdicts.json  25731 bytes
+270a3eec74cb85cc1f903ef3c5c7832a6875093b78060dfe63c6fa82aa03ec5c  trial_selections.json  5786 bytes
+2b5343a370d56948d12f33963c66872aa5f1962e005475dba675f81b2b7c8f6e  verdicts.json  17420 bytes

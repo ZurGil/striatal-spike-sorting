@@ -1,0 +1,33 @@
+{
+  "session_id": "20261117_084903",
+  "synced_at": "2026-12-02T13:38:57",
+  "kilosort_dir": "Z:\\Gil\\Popper\\20261117_084903.rec\\20261117_084903.kilosort\\kilosort4",
+  "applied": {
+    "verdicts": {
+      "dump": "D:\\Gil\\spike_sorting_agent\\outputs\\review_verdicts\\20261117_084903\\verdicts.json",
+      "sha1": "b3e149cde2d17087f6e6d362878df0d5188e8b20",
+      "n_documents": 309
+    },
+    "trial_selections": {
+      "dump": "D:\\Gil\\spike_sorting_agent\\outputs\\review_verdicts\\20261117_084903\\trial_selections.json",
+      "sha1": "6e0f603dfe29de166bbbd98a4a14693141b124da",
+      "n_documents": 12
+    },
+    "merge_verdicts": {
+      "dump": "D:\\Gil\\spike_sorting_agent\\outputs\\review_verdicts\\20261117_084903\\merge_verdicts.json",
+      "sha1": "b1548b0120d6ca751b1ac1a33fb48490ffecdbef",
+      "n_documents": 72
+    }
+  },
+  "deliberately_skipped": [],
+  "pipeline_command": [
+    "-m",
+    "sync_pipeline.process_session",
+    "--rec_folder",
+    "Z:\\Gil\\Popper\\20261117_084903.rec",
+    "--rat_root",
+    "Z:\\Gil\\Popper"
+  ],
+  "verified": true,
+  "verify_exit_code": 0
+}
