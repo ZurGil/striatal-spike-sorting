@@ -36,12 +36,35 @@ Usage:
                                  [--out <dir>]         default: the session's own folder
                                  [--raw]               ignore the exported DIO .dat and
                                                        read the raw packets
+                                 [--block N]           which camera run to map, 1-based
+                                 [--probes N]          sparse gap probe points, default
+                                                       30000
                                  [--no-figure]
 
 The exported <session>.DIO/<session>.dio_Controller_Din<n>.dat is used when it exists,
 because it is the same line already extracted by Trodes and reading it takes seconds
 instead of a full pass over the recording. The raw-packet reader is the fallback, and
 --raw forces it; both produce the same bit plane and therefore the same answer.
+
+GAPS. A recording can stop acquiring and resume -- a hardware dropout, or the operator
+stopping and restarting the recording -- and when it does, the packets stay contiguous
+while the absolute sample counter jumps. Packet index is then no longer time, and a
+pulse dated by its packet index comes out early by the whole gap, silently, for the
+rest of the session. Everything here therefore works in absolute samples, and the gaps
+are found first: exactly, on the way past, when reading raw packets; by a sparse probe
+of the counter plus a binary search, when reading the export.
+
+That also makes the pulse count disagree with the frame count, and correctly so: a
+camera running through a recording gap fires pulses that nothing writes down. Those
+frames are not lost. The gap is bracketed by real pulses on both sides of one unbroken
+counter, so they are placed by dividing the bracket evenly, marked anchored=False, and
+checked against ChunkFrameID -- which counts exposures the camera made and so is an
+independent witness to how many belong in there.
+
+The opposite case, a CAMERA that stops while the recording runs on, is a different
+thing entirely and is detected separately: it leaves recorded time with no pulse in it,
+and it starts a new video file. The discriminator between the two is how much RECORDED
+time passed with no pulse arriving, never the length of the silence.
 """
 import os
 import re
@@ -123,6 +146,77 @@ def layout(path):
     raise SystemExit("could not lock the packet grid: sentinel or timestamp check failed")
 
 
+def rec_bounds(path, L):
+    """First and last packet timestamp, and the packet count. Two seeks, no scan."""
+    packet = L["packet"]
+    npk = int((os.path.getsize(path) - L["hdr"]) // packet)
+    if npk < 2:
+        raise SystemExit("%s holds %d whole packets -- nothing to read" % (path, npk))
+    with open(path, "rb", buffering=0) as f:
+        f.seek(L["hdr"])
+        a = np.frombuffer(f.read(packet), dtype=np.uint8)
+        f.seek(L["hdr"] + (npk - 1) * packet)
+        b = np.frombuffer(f.read(packet), dtype=np.uint8)
+    if a[0] != SENTINEL or b[0] != SENTINEL:
+        raise SystemExit("first or last packet fails the 0x55 sentinel -- refusing to read")
+    o = L["ts_off"]
+    t_first = int(np.ascontiguousarray(a[o:o + 4]).view(np.uint32)[0])
+    t_last = int(np.ascontiguousarray(b[o:o + 4]).view(np.uint32)[0])
+    return t_first, t_last, npk
+
+
+def _ts_at(f, L, p):
+    o = L["ts_off"]
+    f.seek(L["hdr"] + p * L["packet"] + o)
+    return int(np.frombuffer(f.read(4), dtype="<u4")[0])
+
+
+def find_gaps_sparse(path, L, npk, n_probes=30000):
+    """Every acquisition gap in the recording, for ~0.1 GB of IO instead of a full pass.
+
+    probe1.dat rows stay contiguous when acquisition stops, but the absolute sample
+    counter in each packet keeps running, so d = (ts - ts0) - (idx - idx0) is a step
+    function of packet index: flat everywhere, rising by exactly the size of each gap.
+    Reading 4 bytes at n_probes points cannot MISS a gap -- it can only mislocate one
+    to within a probe interval, and a binary search inside that interval then pins the
+    jump to the exact packet, which is what the silence classifier needs.
+
+    A stop/start of the RECORDING looks identical to a hardware dropout here, and that
+    is correct: from the camera's point of view they are the same event -- a stretch of
+    real time during which pulses were fired and nothing wrote them down.
+    """
+    idx = np.unique(np.linspace(0, npk - 1, int(n_probes)).astype(np.int64))
+    ts = np.empty(idx.size, dtype=np.int64)
+    with open(path, "rb", buffering=0) as f:
+        for k, p in enumerate(idx):
+            ts[k] = _ts_at(f, L, int(p))
+        d = (ts - ts[0]) - (idx - idx[0])
+        steps = np.flatnonzero(np.diff(d) != 0)
+        gaps = []
+        for k in steps:
+            lo, hi = int(idx[k]), int(idx[k + 1])
+            d_lo = _ts_at(f, L, lo) - lo
+            # smallest packet in (lo, hi] whose offset exceeds the one at lo
+            a, b = lo, hi
+            while b - a > 1:
+                mid = (a + b) // 2
+                if _ts_at(f, L, mid) - mid > d_lo:
+                    b = mid
+                else:
+                    a = mid
+            t_before, t_after = _ts_at(f, L, a), _ts_at(f, L, b)
+            size = t_after - t_before - 1
+            gaps.append(dict(before=int(t_before), after=int(t_after),
+                             samples=int(size), packet=int(a),
+                             exact=bool(b - a == 1)))
+            found = int(d[k + 1] - d[k])
+            if size != found:
+                # More than one jump sat inside this probe interval. Say so rather
+                # than report a single clean gap that is not the whole truth.
+                gaps[-1]["residual"] = int(found - size)
+    return gaps
+
+
 def read_line(path, L, bit, chunk_packets=1 << 17):
     """The bit plane for one Din line, plus the Trodes timestamp of the first packet.
 
@@ -145,7 +239,8 @@ def read_line(path, L, bit, chunk_packets=1 << 17):
     packet = L["packet"]
     npk = int((os.path.getsize(path) - L["hdr"]) // packet)
     out = np.empty(npk, dtype=np.int8)
-    t0, done = None, 0
+    o = L["ts_off"]
+    t0, done, gaps, prev_ts = None, 0, [], None
     with open(path, "rb", buffering=0) as f:
         f.seek(L["hdr"])
         while done < npk:
@@ -162,13 +257,54 @@ def read_line(path, L, bit, chunk_packets=1 << 17):
             if bad.size:
                 raise SystemExit("the 0x55 sentinel fails at packet %d -- refusing to read"
                                  % (done + int(bad[0])))
+            ts = np.ascontiguousarray(g[:, o:o + 4]).view(np.uint32).ravel().astype(np.int64)
             if t0 is None:
-                t0 = int(g[0, L["ts_off"]:L["ts_off"] + 4].copy().view(np.uint32)[0])
+                t0 = int(ts[0])
+            # Every acquisition gap, exactly, while the bytes are already in cache. A
+            # dropout and a stop/start of the recording both show here as the counter
+            # advancing by more than one between consecutive packets.
+            if prev_ts is not None and ts[0] - prev_ts != 1:
+                gaps.append(dict(packet=done - 1, before=prev_ts, after=int(ts[0]),
+                                 samples=int(ts[0] - prev_ts) - 1, exact=True))
+            d = np.diff(ts)
+            for k in np.flatnonzero(d != 1):
+                gaps.append(dict(packet=done + int(k), before=int(ts[k]),
+                                 after=int(ts[k + 1]), samples=int(d[k]) - 1, exact=True))
+            prev_ts = int(ts[-1])
             out[done:done + n] = (g[:, L["dio"]] >> bit) & 1
             done += n
     if not done:
         raise SystemExit("no whole packets could be read from %s" % path)
-    return out[:done], t0, done
+    return out[:done], t0, done, gaps
+
+
+def samples_from_packets(p, t0, gaps):
+    """Absolute Trodes sample for packet indices. The identity everything rests on.
+
+    Packet index is NOT time once the recording has a gap in it: the counter keeps
+    running while nothing is written, so packet p sits at t0 + p + (everything the
+    counter advanced through gaps before p). Dating a pulse by its packet index puts
+    every pulse after a gap early by the whole gap, silently, which is the one failure
+    this module exists to make impossible.
+    """
+    p = np.asarray(p, dtype=np.int64)
+    if not gaps:
+        return t0 + p
+    gp = np.array([g["packet"] for g in gaps], dtype=np.int64)
+    add = np.cumsum([g["samples"] for g in gaps]).astype(np.int64)
+    k = np.searchsorted(gp, p, side="left")
+    return t0 + p + np.where(k > 0, add[np.clip(k - 1, 0, None)], 0)
+
+
+def packets_from_samples(t, t0, gaps):
+    """The inverse: which packet carried a given absolute sample."""
+    t = np.asarray(t, dtype=np.int64)
+    if not gaps:
+        return t - t0
+    gb = np.array([g["before"] for g in gaps], dtype=np.int64)
+    add = np.cumsum([g["samples"] for g in gaps]).astype(np.int64)
+    k = np.searchsorted(gb, t, side="right")
+    return (t - t0) - np.where(k > 0, add[np.clip(k - 1, 0, None)], 0)
 
 
 def exported_dio_dat(rec, line):
@@ -179,7 +315,7 @@ def exported_dio_dat(rec, line):
     return p if os.path.isfile(p) else None
 
 
-def read_line_from_export(rec, dat, L, bit):
+def read_line_from_export(rec, dat, L, bit, gaps):
     """The same bit plane, rebuilt from the exported DIO .dat instead of the raw packets.
 
     `trodesexport --dio` writes one file per Din line that is in the display
@@ -240,13 +376,25 @@ def read_line_from_export(rec, dat, L, bit):
         raise SystemExit("%s has two consecutive records at the same state, so it is not "
                          "a state-change list -- refusing to read" % dat)
 
-    idx = np.clip(t - t0, 0, npk)
+    # The .dat's timestamps are absolute SAMPLES. Turning them into packet indices is
+    # the step that has to know about the recording's gaps: without that correction a
+    # state change after a gap lands (gap) samples too late in the plane, and the old
+    # clip-to-npk form quietly crushed every change past the gap onto the final packet.
+    idx = packets_from_samples(t, t0, gaps)
+    if np.any(np.diff(idx) <= 0):
+        raise SystemExit("state changes are not strictly increasing once mapped onto "
+                         "packets -- the gap list and the export disagree, refusing to "
+                         "guess")
+    idx = np.clip(idx, 0, npk)
     if idx[0] > 0:
         # The first record is the level the line was already at, so before it the line
         # held that same level.
         idx = np.insert(idx, 0, 0)
         s = np.insert(s, 0, s[0])
     counts = np.diff(np.append(idx, npk))
+    if np.any(counts < 0):
+        raise SystemExit("a state change maps past the end of the recording -- refusing "
+                         "to rebuild")
     b = np.repeat(s, counts).astype(np.int8)
     if b.size != npk:
         raise SystemExit("rebuilt %d samples for a %d packet recording" % (b.size, npk))
@@ -310,6 +458,24 @@ def resolve_csv(arg, npulse):
                      "one out -- pass the file path explicitly" % len(hits))
 
 
+def csv_span(arg, estimate):
+    """How many exposures the camera says it made, read before the event list is built.
+
+    The count is needed EARLY, because with a recording gap the number of frames to
+    place inside it is exactly what ChunkFrameID knows and division only guesses. Only
+    the span is taken here; the full join still happens later and still re-checks it.
+    """
+    import pandas as pd
+    path = resolve_csv(arg, estimate)
+    cam = pd.read_csv(path)
+    if "frame_id" not in cam.columns:
+        return None
+    fid = pd.to_numeric(cam["frame_id"], errors="coerce")
+    if fid.notna().sum() == 0:
+        return None
+    return int(fid.max()) - int(fid.min()) + 1
+
+
 def join_frames(pulses, csv_path, npulse):
     """Attach a Trodes timestamp to every row of record.py's per-grab CSV.
 
@@ -344,7 +510,7 @@ def join_frames(pulses, csv_path, npulse):
     print("\ncamera CSV %s" % os.path.basename(csv_path))
     print("  %d grabs logged: %d written, %d incomplete" % (len(cam), written, incomplete))
     print("  ChunkFrameID %d .. %d  -> span %d exposures" % (f_first, f_last, span))
-    print("  pulses on the wire: %d" % npulse)
+    print("  exposure events accounted on the neural side: %d" % npulse)
 
     trailing = npulse - span
     if trailing == 1:
@@ -361,14 +527,17 @@ def join_frames(pulses, csv_path, npulse):
                        if len(lost) == abs(d) else
                        "they only partly account for it"))
         return pulses, [
-            "%d pulses but ChunkFrameID spans %d exposures (difference %+d; 0 or +1 is "
-            "correct) -- the camera exposed frames the host never observed, so the offset "
-            "between pulse 1 and the first logged frame is not determined.%s"
-            % (npulse, span, d, hint)]
+            "%d exposure events but ChunkFrameID spans %d (difference %+d; 0 or +1 is "
+            "correct) -- the camera exposed frames the neural side cannot account for, "
+            "so the offset between event 1 and the first logged frame is not "
+            "determined.%s" % (npulse, span, d, hint)]
 
-    # Exact: pulse i is ChunkFrameID f_first + i - 1.
+    # Exact: event i is ChunkFrameID f_first + i - 1. This is the check that makes an
+    # interpolated gap frame trustworthy -- ChunkFrameID counts exposures the camera
+    # made, so if the span matches the event count, the number this module invented for
+    # the gap is the number the camera independently says was there.
     pulses = pulses.copy()
-    pulses["frame_id"] = f_first + pulses["pulse_index"].to_numpy() - 1
+    pulses["frame_id"] = f_first + pulses["event_index"].to_numpy() - 1
     out = cam.merge(pulses, on="frame_id", how="left")
     unmatched = int(out["trodes_sample_exposure_start"].isna().sum())
     if unmatched:
@@ -378,8 +547,59 @@ def join_frames(pulses, csv_path, npulse):
     return out, []
 
 
-def last_run(rise, fall, fs):
-    """Keep only the final contiguous pulse train, and say what was dropped.
+def classify_silences(rise, gaps, t0, fs):
+    """Every long quiet stretch in the pulse train, and WHY the train went quiet.
+
+    There are two reasons a camera line stops pulsing, and they call for opposite
+    handling, so guessing is not an option:
+
+      recording gap  The camera kept exposing; Trodes was not writing. The pulses were
+                     fired and nothing recorded them. The frames exist, they are
+                     bracketed by real pulses on both sides of one unbroken sample
+                     counter, and they can be dated by interpolation and checked
+                     against ChunkFrameID.
+
+      camera gap     The camera really stopped. There is recorded time with no pulse in
+                     it, so a separate video file begins after the silence and pulse i
+                     of the whole line is not frame i of either video.
+
+    The discriminator is not the silence's length and not whether a counter jump lies
+    inside it -- on 2026-12-02 a 244 s dropout sat inside a 2,087 s camera stop, and on
+    2026-12-03 a 52.47 s restart filled its silence entirely. What separates them is how
+    much RECORDED time passed with no pulse arriving:
+
+        uncovered = silence - (acquisition gaps inside the silence)
+
+    Below a couple of frame periods the camera never missed a beat and the silence is
+    the recording's fault. Above it, the line was genuinely idle while Trodes was
+    listening, which only the camera can cause.
+    """
+    out = []
+    if rise.size < 3:
+        return out
+    s = samples_from_packets(rise, t0, gaps)
+    per = np.diff(s)
+    med = float(np.median(per))
+    gp = np.array([g["packet"] for g in gaps], dtype=np.int64) if gaps else np.empty(0, np.int64)
+    gs = np.array([g["samples"] for g in gaps], dtype=np.int64) if gaps else np.empty(0, np.int64)
+    for i in np.flatnonzero(per > 5 * med):
+        a_pk, b_pk = int(rise[i]), int(rise[i + 1])
+        inside = int(gs[(gp >= a_pk) & (gp < b_pk)].sum()) if gaps else 0
+        span = int(per[i])
+        uncovered = span - inside
+        exact = span / med
+        nframes = int(round(exact)) - 1
+        out.append(dict(
+            index=int(i), pk_a=a_pk, pk_b=b_pk,
+            s_a=int(s[i]), s_b=int(s[i + 1]), span=span, dropout=inside,
+            uncovered=uncovered, kind="recording" if uncovered < 2 * med else "camera",
+            frames=nframes, residual=float(exact - round(exact)),
+            t_a=float((s[i] - t0) / fs), t_b=float((s[i + 1] - t0) / fs)))
+    return out
+
+
+def last_run(rise, fall, fs, silences, gaps, t0, block=None):
+    """Keep one camera run out of the line, and say what the others were.
 
     A camera run that is started, stopped and started again leaves TWO trains in one
     recording, separated by however long the operator took to restart. That happened on
@@ -392,35 +612,52 @@ def last_run(rise, fall, fs):
     Only the LAST block can be the session's video, because the writer that produced the
     surviving .mp4 was the last one started.
 
-    Returns (rise, fall, prev_edge, dropped), where prev_edge is the last edge before the
-    kept block (0 if none) so the caller measures the quiet lead-in against the silence
-    that actually precedes the train, not against the start of the recording.
+    A silence caused by the RECORDING is explicitly not a split: the camera ran
+    straight through it, so the pulses either side belong to one video and cutting
+    there would throw away everything before the gap. Only a camera gap starts a new
+    run. That distinction is what `classify_silences` is for.
+
+    Returns (rise, fall, prev_edge, dropped, pick), where prev_edge is the last edge
+    before the kept run (0 if none) so the caller measures the quiet lead-in against the
+    silence that actually precedes the train, not against the start of the recording.
     """
     if rise.size < 3:
-        return rise, fall, 0, []
-    per = np.diff(rise)
-    med = float(np.median(per))
-    cut = np.flatnonzero(per > 5 * med)
-    if cut.size == 0:
-        return rise, fall, 0, []
+        return rise, fall, 0, [], 0
+    cuts = [s["index"] for s in silences if s["kind"] == "camera"]
+    if not cuts:
+        return rise, fall, 0, [], 0
 
-    bounds = np.concatenate(([0], cut + 1, [rise.size]))
-    dropped = []
-    for a, b in zip(bounds[:-2], bounds[1:-1]):
+    bounds = np.concatenate(([0], np.array(cuts, dtype=np.int64) + 1, [rise.size]))
+    nblocks = bounds.size - 1
+    pick = nblocks - 1 if block is None else int(block) - 1
+    if not 0 <= pick < nblocks:
+        raise SystemExit("--block %s but this line holds %d camera run(s)"
+                         % (block, nblocks))
+
+    print("\n%d separate camera runs on this line -- the camera was started more than "
+          "once." % nblocks)
+    runs = []
+    for k in range(nblocks):
+        a, b = int(bounds[k]), int(bounds[k + 1])
         blk = rise[a:b]
-        dropped.append((int(blk.size), float(blk[0] / fs), float(blk[-1] / fs)))
-    first = rise[bounds[-2]]
-    prev_edge = int(max(rise[bounds[-2] - 1],
-                        fall[fall < first].max() if np.any(fall < first) else 0))
+        s_a = float(samples_from_packets(blk[0], t0, gaps) - t0) / fs
+        s_b = float(samples_from_packets(blk[-1], t0, gaps) - t0) / fs
+        runs.append((b - a, s_a, s_b))
+        print("  run %d: %d pulses, %.3f..%.3f s into the recording%s"
+              % (k + 1, b - a, s_a, s_b, "   <-- keeping" if k == pick else ""))
+    if pick == nblocks - 1:
+        print("  the LAST run is kept by default: the writer that produced the surviving "
+              ".mp4 was the last one started. Use --block N for an earlier one, which is "
+              "what a session with more than one saved video needs.")
 
-    print("\n%d separate pulse trains on this line -- the camera was started more than "
-          "once. Keeping the LAST one; the earlier runs wrote no video that survives."
-          % (len(dropped) + 1))
-    for k, (n, t_a, t_b) in enumerate(dropped, 1):
-        print("  dropped run %d: %d pulses, %.3f..%.3f s into the recording"
-              % (k, n, t_a, t_b))
-    print("  keeping: %d pulses from %.3f s" % (rise.size - bounds[-2], first / fs))
-    return rise[rise >= first], fall[fall >= first], prev_edge, dropped
+    lo, hi = int(bounds[pick]), int(bounds[pick + 1])
+    first, last = rise[lo], rise[hi - 1]
+    prev_edge = int(max(rise[lo - 1] if lo else 0,
+                        fall[fall < first].max() if np.any(fall < first) else 0))
+    keep_r = (rise >= first) & (rise <= last)
+    keep_f = (fall >= first) & (fall <= last + (last - rise[hi - 2] if hi - 2 >= lo else 0))
+    dropped = [r for k, r in enumerate(runs) if k != pick]
+    return rise[keep_r], fall[keep_f], prev_edge, dropped, pick
 
 
 def main():
@@ -436,6 +673,8 @@ def main():
     nframes = opt("--frames", None, int)
     frames_csv = opt("--frames-csv", None, str)
     polarity = opt("--polarity", "high", str)
+    block = opt("--block", None, int)
+    probes = opt("--probes", 30000, int)
     outdir = opt("--out", os.path.dirname(path), str)
     figure = "--no-figure" not in args
     bit = line - 1
@@ -452,16 +691,39 @@ def main():
     # ever in doubt.
     dat = None if "--raw" in args else exported_dio_dat(path, line)
     if dat:
-        b, t0, npk = read_line_from_export(path, dat, L, bit)
+        t_first, t_last, npk_hdr = rec_bounds(path, L)
+        gaps = find_gaps_sparse(path, L, npk_hdr, probes)
+        b, t0, npk = read_line_from_export(path, dat, L, bit, gaps)
         print("  %d whole packets = %.1f s, first Trodes timestamp %d" % (npk, npk / fs, t0))
         print("  Din%d read from the export, %s (%.1f MB), bit plane rebuilt from its "
               "state changes" % (line, os.path.basename(dat),
                                  os.path.getsize(dat) / 1e6))
+        print("  acquisition gaps found by a %d-point sparse probe of the .rec, each "
+              "refined to the exact packet" % probes)
     else:
-        b, t0, npk = read_line(path, L, bit)
+        b, t0, npk, gaps = read_line(path, L, bit)
+        t_first, t_last = t0, t0 + npk - 1 + sum(g["samples"] for g in gaps)
         print("  %d whole packets = %.1f s, first Trodes timestamp %d" % (npk, npk / fs, t0))
         print("  Din%d read from the raw packets; sentinel 0x55 verified on every one"
               % line)
+
+    # The recording's own two clocks. They differ by exactly what was not written.
+    missing = sum(g["samples"] for g in gaps)
+    print("\nrecording  %.3f s of samples kept, %.3f s of wall time on the counter"
+          % (npk / fs, (t_last - t_first + 1) / fs))
+    if gaps:
+        print("%d acquisition gap(s), %.3f s in total -- the counter ran on through "
+              "every one of them:" % (len(gaps), missing / fs))
+        for g in gaps:
+            print("  at wall %10.3f s   %12.4f s   packet %d%s"
+                  % ((g["before"] - t_first) / fs, g["samples"] / fs, g["packet"],
+                     "" if g.get("exact", True) else "  (bracketed, not exact)"))
+            if g.get("residual"):
+                print("     WARNING: %d sample(s) of this interval are unaccounted -- "
+                      "more than one jump sat inside a single probe step; re-run with a "
+                      "larger --probes" % g["residual"])
+    else:
+        print("no acquisition gaps: packet index and sample offset agree everywhere")
 
     d = np.diff(b)
     rise = np.flatnonzero(d == 1) + 1
@@ -471,7 +733,27 @@ def main():
     if rise.size < 3:
         raise SystemExit("Din%d is not carrying a pulse train -- nothing to do" % line)
 
-    rise, fall, prev_edge, dropped_runs = last_run(rise, fall, fs)
+    silences = classify_silences(rise, gaps, t0, fs)
+    if silences:
+        print("\n%d long silence(s) on the line:" % len(silences))
+        for s in silences:
+            print("  %9.3f .. %9.3f s   quiet %8.3f s = %8.3f s not recorded + "
+                  "%8.3f s recorded with no pulse"
+                  % (s["t_a"], s["t_b"], s["span"] / fs, s["dropout"] / fs,
+                     s["uncovered"] / fs))
+            if s["kind"] == "recording":
+                print("      -> RECORDING gap. The camera never stopped: %d frame(s) "
+                      "were exposed in here and no pulse recorded them. Residual %+.2f "
+                      "frames off a whole number." % (s["frames"], s["residual"]))
+            else:
+                print("      -> CAMERA gap. %.1f s passed with Trodes listening and "
+                      "nothing arriving, so the camera itself was stopped. A new video "
+                      "begins after it." % (s["uncovered"] / fs))
+
+    rise, fall, prev_edge, dropped_runs, pick = last_run(rise, fall, fs, silences,
+                                                         gaps, t0, block)
+    rec_gaps = [s for s in silences if s["kind"] == "recording"
+                and rise[0] <= s["pk_a"] and s["pk_b"] <= rise[-1]]
 
     # Exposure start is the edge that begins the active phase. Measured on this rig the
     # HIGH phase is the exposure: the camera reported ExposureTime = 10002 us while the
@@ -493,24 +775,105 @@ def main():
     start, end = start[keep], end[j[keep]]
     print("  %d complete pulses after trimming partial ones at the edges" % start.size)
 
-    iv = np.diff(start) / fs * 1000.0
+    # Absolute Trodes samples from here on. Packet indices were only ever a way of
+    # finding the edges; using them as time is the bug this module guards against.
+    ts_start = samples_from_packets(start, t0, gaps)
+    ts_end = samples_from_packets(end, t0, gaps)
+
+    # An exposure straddling a gap edge is only half observed, in one of two ways, and
+    # neither is a fault in the camera:
+    #
+    #   fall swallowed    the exposure began before acquisition stopped and ended during
+    #                     the gap, so the fall it gets paired with belongs to a LATER
+    #                     exposure and the width comes out enormous. 2026-12-02 showed
+    #                     this as a 244 s "exposure".
+    #   resumed mid-frame acquisition came back while the sensor was already exposing,
+    #                     so the first rise after the gap is the RESUME instant, not an
+    #                     exposure start, and the width comes out short. 2026-12-03
+    #                     showed this as a 4.97 ms exposure against a 9.96 ms norm.
+    #
+    # Both are repaired from the exposure width, which is the most stable quantity on
+    # the line (std 16 us), and both are then flagged -- the time is an estimate and
+    # nothing downstream should be told otherwise.
+    w_all = (ts_end - ts_start).astype(np.int64)
+    w_med = int(round(float(np.median(w_all))))
+    est_start = np.zeros(ts_start.size, dtype=bool)
+    est_end = np.zeros(ts_start.size, dtype=bool)
+    for g in gaps:
+        est_end |= (ts_start <= g["before"]) & (ts_end >= g["after"])
+        est_start |= ts_start == g["after"]
+    if est_end.any():
+        ts_end = np.where(est_end, ts_start + w_med, ts_end)
+    if est_start.any():
+        ts_start = np.where(est_start, ts_end - w_med, ts_start)
+    if est_start.any() or est_end.any():
+        print("\n%d exposure(s) straddle a gap edge: %d lost their falling edge to the "
+              "gap, %d began before acquisition resumed. Repaired from the median width "
+              "(%.4f ms) and flagged as estimated."
+              % (int(est_start.sum() + est_end.sum()), int(est_end.sum()),
+                 int(est_start.sum()), w_med / fs * 1000.0))
+
+    iv = np.diff(ts_start) / fs * 1000.0
     med = float(np.median(iv))
-    width = (end - start) / fs * 1000.0
-    long_gaps = int(np.sum(iv > 1.5 * med))
-    print("\nframe interval   mean %.4f ms (%.4f Hz)   median %.4f   std %.4f (jitter)"
-          % (iv.mean(), 1000.0 / iv.mean(), med, iv.std()))
-    print("                 min %.4f   max %.4f   intervals > 1.5x median: %d"
-          % (iv.min(), iv.max(), long_gaps))
+    med_samp = med / 1000.0 * fs
+    width = (ts_end - ts_start) / fs * 1000.0
+
+    # A long interval is only a fault if RECORDED time passed with no pulse in it.
+    gp = np.array([g["packet"] for g in gaps], dtype=np.int64) if gaps else None
+    gs = np.array([g["samples"] for g in gaps], dtype=np.int64) if gaps else None
+    clean = np.ones(iv.size, dtype=bool)
+    long_gaps = 0
+    for k in np.flatnonzero(iv > 1.5 * med):
+        inside = int(gs[(gp >= start[k]) & (gp < start[k + 1])].sum()) if gaps else 0
+        clean[k] = False
+        if (ts_start[k + 1] - ts_start[k]) - inside >= 2 * med_samp:
+            long_gaps += 1
+    if not clean.any():
+        raise SystemExit("every interval on this line spans a gap -- nothing to measure")
+
+    # The frame period, measured properly. The MEDIAN interval is quantised by the
+    # 30 kHz clock -- here it is exactly 500 samples -- while the camera's real period
+    # is 500.04. That 0.04 is invisible frame to frame and worth a quarter of a frame
+    # over a 3,000-frame gap, which is the difference between counting the frames in a
+    # gap correctly and refusing a session for a residual that is our own rounding. So
+    # take it from the ends of the longest gap-free stretch, where the error divides by
+    # the number of intervals in it.
+    edges = np.flatnonzero(~clean)
+    bounds = np.concatenate(([0], edges + 1, [ts_start.size]))
+    spans = np.diff(bounds)
+    j = int(np.argmax(spans))
+    lo, hi = int(bounds[j]), int(bounds[j + 1]) - 1
+    if hi - lo < 10:
+        period_samp = med_samp
+        print("\nno gap-free stretch longer than 10 frames -- falling back to the "
+              "median interval for the frame period")
+    else:
+        period_samp = float(ts_start[hi] - ts_start[lo]) / (hi - lo)
+    print("\nframe period     %.4f samples (%.6f ms, %.4f Hz) measured over the longest "
+          "gap-free stretch, %d intervals" % (period_samp, period_samp / fs * 1000.0,
+                                              fs / period_samp, hi - lo))
+    # Statistics over the gap-free intervals only. Including an interval that spans a
+    # 52 s gap puts the mean rate out by thousands of ppm and makes the jitter
+    # meaningless -- the gap is a fact about the recording, not about the camera.
+    ivc = iv[clean]
+    print("frame interval   mean %.4f ms (%.4f Hz)   median %.4f   std %.4f (jitter)"
+          % (ivc.mean(), 1000.0 / ivc.mean(), med, ivc.std()))
+    print("                 min %.4f   max %.4f   over %d gap-free interval(s) of %d"
+          % (ivc.min(), ivc.max(), ivc.size, iv.size))
+    print("                 unexplained intervals > 1.5x median: %d" % long_gaps)
     print("exposure (%s phase)   mean %.4f ms   std %.4f   min %.4f   max %.4f"
           % (polarity, width.mean(), width.std(), width.min(), width.max()))
-    ppm = (1000.0 / iv.mean() / (1000.0 / med) - 1.0) * 1e6
+    ppm = (period_samp / med_samp - 1.0) * 1e6
     print("camera clock vs Trodes: %.4f Hz measured; %+.0f ppm against the modal interval"
-          % (1000.0 / iv.mean(), ppm))
+          % (fs / period_samp, ppm))
 
     problems = []
     if long_gaps:
-        problems.append("%d interval(s) longer than 1.5x the median -- pulses are missing"
-                        % long_gaps)
+        problems.append("%d interval(s) longer than 1.5x the median that no acquisition "
+                        "gap explains -- pulses are genuinely missing" % long_gaps)
+    if rec_gaps:
+        print("\n%d recording gap(s) inside the kept run -- placing the frames exposed "
+              "in them:" % len(rec_gaps))
 
     # Was the camera already running when the recording opened? Do not try to answer that
     # from the line's level: the pull-up holds the input high when the opto is idle, and
@@ -519,9 +882,12 @@ def main():
     # the test is whether there is a quiet lead-in before the train starts.
     all_edges = np.sort(np.concatenate([rise, fall]))
     # measured from the end of the previous run where there was one, so a restart is
-    # judged on the silence that actually precedes the kept train
-    lead_in = float(all_edges[0] - prev_edge) / fs
-    tail = float(npk - all_edges[-1]) / fs
+    # judged on the silence that actually precedes the kept train. In samples, so a
+    # gap between the recording's start and the first edge is not counted as quiet.
+    s_edges = samples_from_packets(all_edges, t0, gaps)
+    s_prev = int(samples_from_packets(np.array([prev_edge]), t0, gaps)[0]) if prev_edge else t_first
+    lead_in = float(int(s_edges[0]) - s_prev) / fs
+    tail = float(t_last - int(s_edges[-1])) / fs
     period = med / 1000.0
     print("\nquiet lead-in before the first edge : %.3f s (%.1f frame periods)"
           % (lead_in, lead_in / period))
@@ -542,33 +908,136 @@ def main():
     # drained to the host. It makes a pulse and no frame, always at the END of the train.
     # Confirmed from record.py's own start/stop ordering, 2026-11-24: acquisition begins
     # only after the writer is armed, so no pulse can precede frame 1 either.
-    if nframes is not None:
-        extra = start.size - nframes
-        if extra == 1:
-            print("\n  %d pulses for %d frames written -- the final exposure was cut off "
-                  "by the stop and never reached the host. Expected; pulse i is frame i."
-                  % (start.size, nframes))
-        elif extra != 0:
-            problems.append("camera wrote %d frames but the train has %d pulses "
-                            "(difference %+d; 0 or +1 is correct) -- give --frames-csv "
-                            "so ChunkFrameID can locate them"
-                            % (nframes, start.size, extra))
+    # Build the event list: every recorded pulse, with the frames of each recording gap
+    # placed into the bracket between the pulse before it and the pulse after. The
+    # bracket is divided evenly rather than stepped at a nominal rate, so the placement
+    # depends on nothing but the two real pulses either side -- and the bracket uses the
+    # CORRECTED starts, so a resume that landed mid-exposure does not shift them.
+    at = {}
+    for s in rec_gaps:
+        k = int(np.searchsorted(ts_start, s["s_a"]))
+        if not (k < ts_start.size and int(ts_start[k]) == s["s_a"]):
+            problems.append("a recording gap at %.3f s does not begin on a pulse -- "
+                            "refusing to place its frames" % s["t_a"])
+            continue
+        if k + 1 >= ts_start.size:
+            problems.append("a recording gap at %.3f s has no pulse after it in the "
+                            "kept run" % s["t_a"])
+            continue
+        at[k] = s
 
-    # Trodes timestamps, directly comparable with spike times.
-    ts_start = t0 + start.astype(np.int64)
-    ts_end = t0 + end.astype(np.int64)
+    ks = sorted(at)
+    div = [((int(ts_start[k + 1]) - int(ts_start[k])) / period_samp) - 1.0 for k in ks]
+    for k, e in zip(ks, div):
+        print("  gap at %.3f s: bracket %.4f s = %.3f frame periods -> %.3f frame(s) "
+              "inside by division"
+              % (at[k]["t_a"], (int(ts_start[k + 1]) - int(ts_start[k])) / fs,
+                 e + 1.0, e))
+
+    # How many frames really sat in each gap. Division by the measured period is an
+    # estimate and it is not always decisive: on 20261203 the bracket came out 3148.48
+    # periods, half a frame from either answer, because the sensor's phase did not
+    # survive the 52 s window intact. ChunkFrameID settles it outright -- the camera
+    # counts every exposure it makes, so the span it reports MINUS the pulses that were
+    # recorded IS the number that fell in the gaps. Division is then only the check
+    # that picks between the two readings the trailing cut-off exposure allows.
+    span = csv_span(frames_csv, int(round(sum(div))) + start.size) if frames_csv else None
+    if span is not None:
+        tot = float(sum(div))
+        cands = [span - start.size, span + 1 - start.size]
+        best = min(cands, key=lambda c: abs(c - tot))
+        print("  ChunkFrameID spans %d exposures against %d recorded pulses -> %d "
+              "frame(s) in gaps (division said %.2f)" % (span, start.size, best, tot))
+        if abs(best - tot) > 0.75 * max(1, len(ks)):
+            problems.append("ChunkFrameID puts %d frame(s) in the gaps but division puts "
+                            "%.2f -- the two disagree by more than rounding, so neither "
+                            "is trustworthy" % (best, tot))
+            best = None
+    else:
+        best = None
+        for k, e in zip(ks, div):
+            if abs(e - round(e)) > 0.25:
+                problems.append("the bracket across the gap at %.3f s is %+.3f frames "
+                                "off a whole number, so division cannot count the frames "
+                                "inside it -- pass --frames-csv and let ChunkFrameID "
+                                "settle it" % (at[k]["t_a"], e - round(e)))
+
+    if best is None:
+        counts = {k: max(0, int(round(e))) for k, e in zip(ks, div)}
+    elif len(ks) == 1:
+        counts = {ks[0]: int(best)}
+    else:
+        # Largest remainder, so the per-gap split stays as close to the division
+        # estimate as integers allow while the total matches ChunkFrameID exactly.
+        base = [int(np.floor(e)) for e in div]
+        rem = sorted(range(len(ks)), key=lambda i: div[i] - base[i], reverse=True)
+        short = int(best) - sum(base)
+        for i in rem[:max(0, short)]:
+            base[i] += 1
+        counts = {k: max(0, base[i]) for i, k in enumerate(ks)}
+
+    es, ee, ea, esrc = [], [], [], []
+    prev = 0
+    gap_frames = 0
+    for k in ks:
+        s = at[k]
+        a_s, b_s = int(ts_start[k]), int(ts_start[k + 1])
+        n = int(counts[k])
+        es.append(ts_start[prev:k + 1]); ee.append(ts_end[prev:k + 1])
+        ea.append(np.ones(k + 1 - prev, dtype=bool))
+        esrc.append(np.where(est_start[prev:k + 1] | est_end[prev:k + 1],
+                             "pulse_estimated_at_gap_edge", "pulse"))
+        if n > 0:
+            step = (b_s - a_s) / float(n + 1)
+            f = a_s + np.round(step * np.arange(1, n + 1)).astype(np.int64)
+            es.append(f); ee.append(f + w_med)
+            ea.append(np.zeros(n, dtype=bool))
+            esrc.append(np.full(n, "interpolated_recording_gap"))
+            gap_frames += n
+        prev = k + 1
+    es.append(ts_start[prev:]); ee.append(ts_end[prev:])
+    ea.append(np.ones(ts_start.size - prev, dtype=bool))
+    esrc.append(np.where(est_start[prev:] | est_end[prev:],
+                         "pulse_estimated_at_gap_edge", "pulse"))
+    ev_s = np.concatenate(es); ev_e = np.concatenate(ee)
+    ev_a = np.concatenate(ea); ev_src = np.concatenate(esrc)
+    if np.any(np.diff(ev_s) <= 0):
+        problems.append("the event list is not strictly increasing in time")
+
+    # An EXPOSURE EVENT is anything the sensor exposed, whether or not a pulse survived
+    # to say so. That is what ChunkFrameID counts, so it is what the camera must be
+    # reconciled against -- not the pulse count, which a recording gap makes smaller
+    # than the truth by construction.
+    n_events = int(ev_s.size)
+    if gap_frames:
+        print("\n  %d pulses recorded + %d exposed inside recording gaps = %d exposure "
+              "events" % (start.size, gap_frames, n_events))
+    if nframes is not None:
+        extra = n_events - nframes
+        if extra == 1:
+            print("\n  %d exposure events for %d frames written -- the final exposure was "
+                  "cut off by the stop and never reached the host. Expected."
+                  % (n_events, nframes))
+        elif extra != 0:
+            problems.append("camera wrote %d frames but the line accounts for %d exposure "
+                            "events (difference %+d; 0 or +1 is correct) -- give "
+                            "--frames-csv so ChunkFrameID can locate them"
+                            % (nframes, n_events, extra))
+
     import pandas as pd
     df = pd.DataFrame({
-        "pulse_index": np.arange(1, start.size + 1, dtype=np.int64),
-        "trodes_sample_exposure_start": ts_start,
-        "trodes_sample_exposure_end": ts_end,
-        "t_exposure_start_s": (ts_start - t0) / fs,
-        "t_exposure_end_s": (ts_end - t0) / fs,
-        "t_exposure_mid_s": ((ts_start + ts_end) / 2.0 - t0) / fs,
+        "event_index": np.arange(1, n_events + 1, dtype=np.int64),
+        "trodes_sample_exposure_start": ev_s,
+        "trodes_sample_exposure_end": ev_e,
+        "t_exposure_start_s": (ev_s - t_first) / fs,
+        "t_exposure_end_s": (ev_e - t_first) / fs,
+        "t_exposure_mid_s": ((ev_s + ev_e) / 2.0 - t_first) / fs,
+        "anchored": ev_a,
+        "source": ev_src,
     })
 
     if frames_csv:
-        df, extra = join_frames(df, resolve_csv(frames_csv, start.size), start.size)
+        df, extra = join_frames(df, resolve_csv(frames_csv, ev_s.size), ev_s.size)
         problems.extend(extra)
     else:
         print("\nNOTE: no --frames-csv, so nothing here can catch a frame the camera "
@@ -583,12 +1052,15 @@ def main():
         for p in problems:
             print("  * %s" % p)
     else:
-        out = os.path.join(outdir, sid + "_frame_times.parquet")
+        # A session with more than one camera run produces one table per run, so the
+        # name has to carry the run or mapping block 1 silently overwrites block 2.
+        tag = "" if not dropped_runs else "_block%d" % (pick + 1)
+        out = os.path.join(outdir, sid + tag + "_frame_times.parquet")
         df.to_parquet(out, index=False)
         print("\nall checks passed; %d rows -> %s" % (len(df), out))
 
     if figure:
-        draw(b, iv, width, start, fs, line, sid, npk, outdir, med)
+        draw(b, iv[clean], width, start, fs, line, sid, npk, outdir, med)
 
 
 def draw(b, iv, width, start, fs, line, sid, npk, outdir, med):
