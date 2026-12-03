@@ -11950,3 +11950,31 @@ before anything is deleted -- a sampled check is not what you delete an
 irreplaceable `.rec` on.
 
 Figure (updated): `outputs/camera_sync/two_block_sync_20261202.png`.
+
+### F cleared, on a full hash and not before
+
+Both sessions came back byte-for-byte identical against Z. sha256 of every byte
+on both sides, one thread per device so the F and Z reads overlapped:
+
+```
+20261202_083201   13 files   120.5 min   probe1.dat 56.9 min, .rec 63.3 min @ ~202 MiB/s
+20261201_102341   13 files   108.0 min   probe1.dat 50.7 min, .rec 57.1 min @ ~200 MiB/s
+```
+
+Deleted from F only after that, and only after re-counting files and bytes on
+both sides one last time inside the delete loop. 711.6 + 633.3 GiB freed; F went
+from 179.2 GiB free to 1,524.1. `popper_with_camera.trodesconf` was left in place
+-- it is the live acquisition config, and it is already on Z unchanged.
+
+**An accounting oddity on F, resolved, no action taken.** With Popper gone, F
+reports 338.9 GiB used while `F:\Gil\Shamir` measures 1,329.3 GiB of files. They
+are not sparse and nothing is a junction: `par\w1..w4` are the staging
+directories of an old parallel run, and each one's 180,140,515,584-byte
+`probe1.dat` is a HARDLINK to the same extents as the original. Five paths, one
+file. `fsutil hardlink list` lists all five. So the real occupancy is 338.9 GiB
+and the folder is roughly a quarter the size it appears.
+
+Both of those September sessions exist on Z (`20260915_084812_103710_concat.rec`
+and `20260915_103710.rec`), so the staging area is almost certainly removable --
+but it is not what Gil pointed at, F now has 1.5 TB free, and I have not hashed
+them against Z. Left alone pending his word.
