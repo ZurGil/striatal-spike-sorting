@@ -1,0 +1,13 @@
+VERDICT DUMP -- 20260928_091523
+written 2026-12-04T11:39:37 from the review tool's live database
+source  https://claude.ai/artifact/Ybre8gR2rqsM57zSqkpDEU collections verdicts, merge_verdicts, trial_selections
+
+unit verdicts        426   {'noise': 23, 'good': 221, 'mua': 182}
+merge verdicts        86   {'merge': 76, 'unsure': 4, 'separate': 6}
+trial selections      30   
+
+sha256                                                            file
+a619a26b1aa639d14444e25344b2055ffe607051c78d79c268ca446068f5d6b0  manual_verdicts.csv  18564 bytes
+75ccdf959c054d086c8a776599ab438764af23df2612a645efbdc5ab6767cd99  merge_verdicts.json  31281 bytes
+523dd8a3d9b13504deaa710533781ba72567b38c2a2909ab28caf71e2057a292  trial_selections.json  14700 bytes
+c1985c163c8690e6d4524f9992cb726d16f4d4207067617a941ce924d6d39cf8  verdicts.json  24059 bytes
