@@ -1,4 +1,12 @@
 {
+ "20260911_100049": {
+  "_note": "Review tool published and live; no verdict saved in it yet.",
+  "merge_verdicts": 0,
+  "read_at": "2026-12-04T11:39:00-06:00",
+  "trial_selections": 0,
+  "url": "https://claude.ai/artifact/1WbhVoKjkHcovYVGujoV4E",
+  "verdicts": 0
+ },
  "20260914_122553": {
   "_note": "Gil reported this review finished on 2026-11-17. 264 of 454 units carry a verdict (137 good, 127 mua, no noise); the 190 without keep their automatic label. Dumped, synced and verified the same day.",
   "merge_verdicts": 31,
@@ -70,6 +78,23 @@
   "url": "https://claude.ai/artifact/92TL4UrUA8aLebcDnXyCzw",
   "verdicts": 371
  },
+ "20260928_091523": {
+  "_note": "Gil reported this review finished on 2026-12-04. 426 of 613 units carry a verdict (221 good, 182 mua, 23 noise); the 187 without keep their automatic label. 86 pairs judged: 76 merge, 6 separate, 4 unsure -- 39 merge groups after transitive closure, and three of the unsure pairs end up reunited inside a group, which Gil ruled is allowed: separate vetoes, unsure abstains. Dumped, synced and verified the same day, all nine checks. sync_status reads needs_review only because the gate tests a global linear fit, meaningless across the two recording pauses; the local interpolation actually in use validates leave-one-out at median 0.00 ms.",
+  "merge_verdicts": 86,
+  "read_at": "2026-12-04T11:39:37-06:00",
+  "review_finished": true,
+  "trial_selections": 30,
+  "url": "https://claude.ai/artifact/Ybre8gR2rqsM57zSqkpDEU",
+  "verdicts": 426
+ },
+ "20260929_092327": {
+  "_note": "Review tool published and live; no verdict saved in it yet.",
+  "merge_verdicts": 0,
+  "read_at": "2026-12-04T11:39:00-06:00",
+  "trial_selections": 0,
+  "url": "https://claude.ai/artifact/4pPhBpgEcjnHZZaSRrutct",
+  "verdicts": 0
+ },
  "20260930_091521": {
   "_note": "Gil reported this review finished on 2026-11-25 and asked for the extraction, the sync and a neural-response figure. 411 of 594 units carry a verdict (258 good, 135 mua, 18 noise); the 183 without keep their automatic label. 102 pairs judged: 96 merge, 2 separate, 4 unsure -- 53 merge groups absorbing 144 parents. 67 stability windows, one of which (unit 321) was superseded by a noise verdict drawn 8.5 s later. Dumped, synced and verified the same day, all nine checks. 2 reassignment regions dumped, no loader applies them yet.",
   "merge_verdicts": 102,
@@ -86,7 +111,16 @@
   "url": "https://claude.ai/artifact/M54x4TFQzUXJZJWwMcycSG",
   "verdicts": 260
  },
- "_checked": "2026-11-25T11:53:32",
+ "20261117_084903": {
+  "_note": "Gil reported this review finished on 2026-12-02. 309 of the units carry a verdict (160 good, 144 mua, 5 noise). 72 pairs judged: 62 merge, 7 separate, 3 unsure. Dumped the same day; applies to kilosort4/, the sort of record.",
+  "merge_verdicts": 72,
+  "read_at": "2026-12-02T13:38:01-06:00",
+  "review_finished": true,
+  "trial_selections": 12,
+  "url": "https://claude.ai/artifact/BwNkkZPecxPv8295G7msxH",
+  "verdicts": 309
+ },
+ "_checked": "2026-12-04T19:05:00",
  "_collections": [
   "verdicts",
   "merge_verdicts",
