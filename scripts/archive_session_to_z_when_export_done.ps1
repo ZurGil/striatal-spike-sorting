@@ -1,4 +1,4 @@
-# Wait for a Trodes export to finish, then copy that session to Z and verify it.
+﻿# Wait for a Trodes export to finish, then copy that session to Z and verify it.
 #
 #   powershell -File scripts\archive_session_to_z_when_export_done.ps1 `
 #       -Session 20261116_102517 -Source F:\Gil\Popper -Dest Z:\Gil\Popper
@@ -10,13 +10,23 @@
 # file that looks complete and is not. So after the process is gone this also
 # waits for every file size under the session to stop changing.
 #
-# NOTHING IS EVER DELETED, on either side. Z is the archive: robocopy runs
+# NOTHING ON Z IS EVER DELETED OR OVERWRITTEN. Z is the archive: robocopy runs
 # without /MIR and without /PURGE, so a file already on Z is left exactly as it
 # is. Exit code 1 from robocopy means "files were copied" -- it is success.
+#
+# -ClearF, and only -ClearF, deletes the source after the copy. It is off by
+# default because the F copy is one of two and Z is the other; freeing F is a
+# decision, not a step. When it is asked for, the size check that gates the
+# normal exit is not enough -- sizes match on a flipped bit -- so it runs
+# verify_archive_before_delete.py, which reads BOTH copies end to end and
+# compares sha256. That takes hours over SMB. It is the right price for making
+# Z the only copy of a recording that cannot be made again. Anything short of
+# exit 0 from that gate leaves F exactly where it is.
 param(
     [Parameter(Mandatory=$true)][string]$Session,
     [Parameter(Mandatory=$true)][string]$Source,
     [Parameter(Mandatory=$true)][string]$Dest,
+    [switch]$ClearF,
     [int]$PollSeconds = 60,
     [int]$StableChecks = 3,
     [double]$WaitForStartHours = 12
@@ -160,5 +170,52 @@ if ($bad.Count -gt 0) {
     exit 6
 }
 Say ("verified: {0} file(s), {1:N1} GiB, every size matches on Z" -f $srcFiles.Count, ($srcBytes / 1GB))
-Say "F: is NOT touched. Freeing it is Gil's call."
+if (-not $ClearF) {
+    Say "F: is NOT touched. Freeing it is Gil's call."
+    exit 0
+}
+
+# 4. the full-hash gate, then and only then the delete
+#
+# Everything above proves the copy LOOKS right. This proves it IS right, by
+# reading both sides and comparing sha256 per file. Nothing is deleted unless
+# that exits 0.
+$py = "C:\Users\Adam\anaconda3\envs\phy2_ky\python.exe"
+$gate = "D:\Gil\spike_sorting_agent\scripts\verify_archive_before_delete.py"
+$gateLog = "D:\Gil\spike_sorting_agent\outputs\hashverify_${Session}.log"
+Say "-ClearF was asked for: hashing both copies of $srcBytes bytes before anything is deleted"
+Say "   this reads ~$([math]::Round($srcBytes / 1GB)) GiB from F and the same again from Z -- hours, by design"
+$g = Start-Process -FilePath $py -Wait -PassThru -NoNewWindow -ArgumentList @(
+    "`"$gate`"", $Session, "--source", "`"$Source`"", "--dest", "`"$Dest`""
+) -RedirectStandardOutput $gateLog -RedirectStandardError "$gateLog.err"
+foreach ($f in @($gateLog, "$gateLog.err")) {
+    if ((Test-Path $f) -and (Get-Item $f).Length -gt 0) {
+        Get-Content -LiteralPath $f | ForEach-Object { Say "   | $_" }
+    }
+}
+if ($g.ExitCode -ne 0) {
+    Say "HASH VERIFICATION FAILED (exit $($g.ExitCode)) -- F is NOT touched"
+    exit 8
+}
+
+# Belt and braces on the path about to be removed: it must be the session folder
+# under the source root, and it must not be anywhere under the archive root.
+$srcFull = (Resolve-Path -LiteralPath $src).Path
+$dstFull = (Resolve-Path -LiteralPath $dst).Path
+if ($srcFull -eq $dstFull -or $srcFull.StartsWith($dstFull, "OrdinalIgnoreCase")) {
+    Say "REFUSING TO DELETE -- $srcFull is inside the archive"
+    exit 9
+}
+if (-not $srcFull.EndsWith("$Session.rec", "OrdinalIgnoreCase")) {
+    Say "REFUSING TO DELETE -- $srcFull is not $Session.rec"
+    exit 9
+}
+$freeBefore = (Get-PSDrive -Name ($Source.Substring(0,1))).Free
+Say "both copies hash identical -- deleting $srcFull"
+Remove-Item -LiteralPath $srcFull -Recurse -Force -Confirm:$false
+if (Test-Path -LiteralPath $srcFull) { Say "DELETE DID NOT COMPLETE -- $srcFull is still there"; exit 10 }
+$freeAfter = (Get-PSDrive -Name ($Source.Substring(0,1))).Free
+Say ("F cleared: {0:N1} GiB freed, {1:N1} GiB now free on {2}" -f `
+     (($freeAfter - $freeBefore) / 1GB), ($freeAfter / 1GB), $Source.Substring(0,1))
+Say "Z now holds the only copy of $Session, verified byte for byte."
 exit 0
