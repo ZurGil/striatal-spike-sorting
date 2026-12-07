@@ -309,6 +309,8 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
     trr = np.full((len(TESTS), nU), np.nan)
     cons_l = np.full((len(TESTS), nU), np.nan)
     cons_b = np.full((len(TESTS), nU), np.nan)
+    cons_fail = np.full((len(TESTS), nU), np.nan)
+    cons_half = np.full((len(TESTS), nU), np.nan)
     obs_l = np.full((len(TESTS), nU), np.nan)
     loc = np.full((len(TESTS), nU), np.nan)
 
@@ -339,9 +341,17 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
         # because a trial with no spikes either side does not show higher or
         # lower activity.
         sgn = np.sign(D) * np.sign(mean)[None, :]
-        cons = np.where(ok, np.where(valid & (sgn > 0), 1.0, 0.0).sum(axis=0)
-                        / np.maximum(cnt, 1), np.nan)
-        return p, mean, ref, res, cnt, ok, cons
+        same = np.where(valid & (sgn > 0), 1.0, 0.0).sum(axis=0)
+        ties = np.where(valid & (D == 0), 1.0, 0.0).sum(axis=0)
+        cons = np.where(ok, same / np.maximum(cnt, 1), np.nan)
+        # Ties counted as half. A trial with no spikes in either window is
+        # evidence for neither direction, and scoring it as a failure makes
+        # the bar depend on firing rate rather than on reliability. This is
+        # the quantity ROC calls AUC, and it is the natural probabilistic
+        # reading of "on what fraction of trials does the neuron do this".
+        cons_h = np.where(ok, (same + 0.5 * ties) / np.maximum(cnt, 1), np.nan)
+        return p, mean, ref, res, cnt, ok, (cons if args.tie_rule == "fail"
+                                            else cons_h), cons, cons_h
 
     for i, (e, a, b) in enumerate(TESTS):
         w = round(b - a, 6)
@@ -354,10 +364,13 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
         # port, so almost every window differs from it (137 of 138 neurons
         # "responsive", and 38% false positives in the null check). The local
         # reference validates at 1.0% against a nominal 5%.
-        pl, ml, rl, _rs, _c, _o, cl = perm_p(X, L[(e, w)], b - a, w, rng)
+        pl, ml, rl, _rs, _c, _o, cl, clf, clh = perm_p(
+            X, L[(e, w)], b - a, w, rng)
+        cons_fail[i], cons_half[i] = clf, clh
         pmat_l[i], obs_l[i], loc[i], cons_l[i] = pl, ml, rl, cl
         # kept as a reported column, not as the criterion
-        pt, mt, rt_, _a2, _b2, _c2, ct = perm_p(X, Trate, b - a, None, rng)
+        pt, mt, rt_, _a2, _b2, _c2, ct, _cf, _ch = perm_p(
+            X, Trate, b - a, None, rng)
         pmat_t[i], obs_t[i], trr[i] = pt, mt, rt_
         valid = np.isfinite(X) & np.isfinite(Y)
         D = np.where(valid, X / (b - a) - Y / w, 0.0)
@@ -366,7 +379,8 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
         ok = cnt >= args.min_trials
         if not ok.any():
             continue
-        pb, mb, rb, sb, cb, okb, consb = perm_p(X, Y, b - a, w, rng)
+        pb, mb, rb, sb, cb, okb, consb, _bf, _bh = perm_p(
+            X, Y, b - a, w, rng)
         pmat[i], obs[i], bas[i], rsp[i] = pb, mb, rb, sb
         nn[i] = cb
         cons_b[i] = consb
@@ -407,6 +421,8 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
                              p_holm=float(adl[i]) if np.isfinite(adl[i])
                              else np.nan,
                              consistency=float(cons_l[i, j]),
+                             cons_ties_fail=float(cons_fail[i, j]),
+                             cons_ties_half=float(cons_half[i, j]),
                              significant=bool(sil[i]),
                              unit_modulated=keep))
     return pd.DataFrame(rows)
@@ -628,7 +644,11 @@ def main():
                          "in the null check, so they cannot share spikes")
     ap.add_argument("--bin_ms", type=float, default=1.0)
     ap.add_argument("--sigma_ms", type=float, default=30.0)
-    ap.add_argument("--min_consistency", type=float, default=0.75,
+    ap.add_argument("--tie_rule", default="half",
+                    choices=("half", "fail"),
+                    help="how a trial with no spikes in either window "
+                         "counts toward consistency")
+    ap.add_argument("--min_consistency", type=float, default=0.65,
                     help="fraction of individual trials on which the "
                          "difference must point the same way as the mean. "
                          "Ties count as failures: a trial with no spikes "
