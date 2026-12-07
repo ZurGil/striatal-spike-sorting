@@ -253,85 +253,84 @@ def draw(unit, sp, tt, tids, anchors, sid, dur_total, args_events="lines",
         ev[key] = {k2: np.array([anchors[k2][t] for t in tids]) - a
                    for k2, _t2, _l, _h in ALIGN if k2 != key}
 
-    fig = plt.figure(figsize=(17.0, 6.6))
-    gs = fig.add_gridspec(2, 4, height_ratios=[3.3, 1.0],
-                          left=0.045, right=0.995, top=0.835, bottom=0.093,
-                          hspace=0.12, wspace=0.14)
+    fig = plt.figure(figsize=(17.0, 7.3))
+    gs = fig.add_gridspec(3, 4, height_ratios=[0.72, 3.3, 1.0],
+                          left=0.052, right=0.993, top=0.845, bottom=0.082,
+                          hspace=0.17, wspace=0.14)
     rmax = 0.0
     rate_axes = []
     for c, (key, title, lo, hi) in enumerate(ALIGN):
-        ax = fig.add_subplot(gs[0, c])
+        # ------------------------------------------------- the event strip
+        # The other events live ABOVE the raster, in their own axes, never on
+        # top of the spikes. Three earlier versions drew them inside it -- as
+        # grey dots, as per-trial curves, then as percentile bands -- and all
+        # three were read as data: on a quiet unit the marks outnumber the
+        # spikes, and a band wider than the window (leaving, which runs to
+        # +8.5 s in a 2.5 s panel) just floods the panel. Outside the raster
+        # there is nothing to confuse: a labelled bar is a summary, and the
+        # raster below contains spikes and nothing else.
+        axs = fig.add_subplot(gs[0, c])
+        if args_events != "none":
+            rows = []
+            for k2, e in ev[key].items():
+                f = np.asarray(e, dtype=float)
+                f = f[np.isfinite(f)]
+                if len(f):
+                    rows.append((float(np.median(f)), k2, f))
+            rows.sort()
+            for yi, (med, k2, f) in enumerate(rows):
+                p5, p95 = float(np.percentile(f, 5)), float(np.percentile(f, 95))
+                col = EVENT_COLOR[k2]
+                axs.plot([max(p5, lo), min(p95, hi)], [yi, yi], "-", lw=3.0,
+                         color=col, solid_capstyle="butt", alpha=0.85)
+                if p5 < lo:
+                    axs.plot([lo], [yi], "<", ms=4, color=col)
+                if p95 > hi:
+                    axs.plot([hi], [yi], ">", ms=4, color=col)
+                if lo <= med < hi:
+                    axs.plot([med], [yi], "o", ms=4.5, color="white",
+                             mec=col, mew=1.4, zorder=4)
+                # Labels sit at the LEFT EDGE of the strip, one per row, not
+                # over their own bar: two bars can overlap in time (leaving and
+                # the side poke do, in the leaving frame) and labels placed on
+                # them land on top of each other.
+                axs.annotate("%s  %+.2f s" % (EVENT_SHORT[k2], med),
+                             (lo, yi), xytext=(3, 0),
+                             textcoords="offset points", fontsize=6.8,
+                             color=col, ha="left", va="center",
+                             bbox=dict(facecolor="white", alpha=0.8, lw=0,
+                                       pad=0.8), zorder=6)
+            axs.set_ylim(len(rows) - 0.4, -0.6)
+        axs.set_xlim(lo, hi)
+        axs.axvline(0, color="#000000", lw=1.0)
+        axs.set_yticks([])
+        axs.tick_params(labelbottom=False, length=0)
+        for s in ("top", "right", "left"):
+            axs.spines[s].set_visible(False)
+        axs.set_title(title, fontsize=10, pad=7)
+        if c == 0:
+            axs.set_ylabel("when the\nother events\nhappened", fontsize=7.2,
+                           rotation=0, ha="right", va="center", labelpad=6)
+
+        ax = fig.add_subplot(gs[1, c])
         rel = rel_all[key]
         m = (rel >= lo) & (rel < hi)
         if m.any():
             cols = np.where(is_err[idx[m]], C_ERR, C_CAT)
             ax.scatter(rel[m], idx[m] + 0.5, s=0.75, c=cols, marker="|",
                        linewidths=0.55, zorder=3)
-        # The other events are drawn as CONTINUOUS LINES, never as dots.
-        #
-        # Dots were the first attempt and they are actively misleading. On a
-        # quiet unit they outnumber the spikes by ten to one -- unit 207 fires
-        # 13 spikes in the half second before the side poke and has 139 cue-end
-        # markers in the same stretch -- and because the rows are sorted the
-        # markers form a tight arc that reads exactly like a time-locked
-        # response. Two readers took it for one. A line cannot be mistaken for
-        # a spike train, however many trials there are and however few spikes.
-        if args_events != "none":
-            nb0 = int((~is_err).sum())
-            for k2, e in ev[key].items():
-                for r0, r1 in ((0, nb0), (nb0, n)):
-                    if r1 <= r0:
-                        continue
-                    ee = np.asarray(e[r0:r1], dtype=float)
-                    rr = np.arange(r0, r1) + 0.5
-                    lab = (EVENT_SHORT[k2] if (r0 == 0 and c == 0) else None)
-                    if args_events == "median":
-                        # A bare median line says every trial shares that
-                        # moment, which is false for most pairs and true for
-                        # one: stimulus start sits 0.362 s before stimulus end
-                        # on all 180 trials to within a millisecond, because
-                        # the rat withdraws at the minimum sample time, while
-                        # the side poke spans 0.31-0.68 s over the same trials.
-                        # The band is the 5th to 95th percentile, so a line
-                        # that really is vertical is SEEN to be vertical and
-                        # one that is not cannot pretend.
-                        f = ee[np.isfinite(ee)]
-                        if not len(f):
-                            continue
-                        med = float(np.median(f))
-                        p5, p95 = (float(np.percentile(f, 5)),
-                                   float(np.percentile(f, 95)))
-                        if p95 >= lo and p5 < hi:
-                            ax.fill_betweenx([r0, r1], max(p5, lo),
-                                             min(p95, hi),
-                                             color=EVENT_COLOR[k2], alpha=0.16,
-                                             lw=0, zorder=1)
-                        if lo <= med < hi:
-                            ax.plot([med, med], [r0, r1], "--", lw=1.2,
-                                    color=EVENT_COLOR[k2], alpha=0.95,
-                                    zorder=2, label=lab)
-                    else:
-                        ee = np.where((ee >= lo) & (ee < hi), ee, np.nan)
-                        if np.isfinite(ee).any():
-                            ax.plot(ee, rr, "-", lw=0.7, color=EVENT_COLOR[k2],
-                                    alpha=0.6, zorder=2, label=lab)
         ax.axvline(0, color="#000000", lw=1.0, zorder=5)
         nb = int((~is_err).sum())
         ax.axhline(nb, color="#777777", lw=0.9, ls="--", zorder=5)
-        if c == 0 and args_events != "none":
-            ax.legend(fontsize=7, frameon=True, framealpha=0.85, loc="lower left",
-                      handlelength=1.4, borderpad=0.35, title="event lines",
-                      title_fontsize=7)
         ax.set_xlim(lo, hi)
         ax.set_ylim(n, 0)
-        ax.set_title(title, fontsize=10)
         ax.tick_params(labelbottom=False, labelsize=8)
         if c == 0:
             ax.set_ylabel("trial (grouped, then by wait)", fontsize=9)
         else:
             ax.tick_params(labelleft=False)
 
-        axr = fig.add_subplot(gs[1, c])
+        axr = fig.add_subplot(gs[2, c])
         for mask, col in ((~is_err, C_CAT), (is_err, C_ERR)):
             # EVERY spike of those trials, not just the ones inside the
             # window: see rate() for why the window must not be applied here.
@@ -359,20 +358,20 @@ def draw(unit, sp, tt, tids, anchors, sid, dur_total, args_events="lines",
             axr.set_ylim(0, max(axr.get_ylim()[1], 1e-6))
 
     nerr, ncat = int(is_err.sum()), int((~is_err).sum())
-    fig.suptitle("%s   unit %d%s   %.2f sp/s over these trials       %d "
+    fig.suptitle("%s   unit %d%s   %.2f sp/s over these trials    %d "
                  "catch-correct (blue), %d error (red), all uncensored\n"
                  "%s       "
                  "rate = %g ms bins averaged over trials, then a Gaussian of "
-                 "sigma %g ms       %s rate axis"
+                 "sigma %g ms   %s rate axis"
                  % (sid, unit, label_note, mean_rate, ncat, nerr,
-                    {"median": "green dashed = MEDIAN time of the other"
-                               " events, shaded = 5th-95th percentile over"
-                               " trials (per outcome group)",
-                     "lines": "green = the other events, trial by trial -- on a"
-                              " quiet unit these can outnumber the spikes",
+                    {"median": "top strip: when the other events happened --"
+                               " bar = 5th-95th percentile over trials, circle"
+                               " = median. The raster below is spikes only.",
+                     "lines": "top strip: when the other events happened --"
+                              " bar = 5th-95th percentile, circle = median.",
                      "none": "other events not drawn"}[args_events],
                     bin_s * 1000, sigma_s * 1000,
-                    "per-panel" if per_panel else "shared"), fontsize=11, x=0.045,
+                    "per-panel" if per_panel else "shared"), fontsize=10, x=0.010,
                  ha="left")
     return fig
 
@@ -401,11 +400,10 @@ def main():
                     help="give each alignment its own rate axis instead of one "
                          "shared across the page")
     ap.add_argument("--events", default="median",
-                    choices=("median", "lines", "none"),
-                    help="median: one dashed line per event per outcome group, "
-                         "which is unmistakably annotation. lines: the per-trial "
-                         "curve, which carries more but has twice been read as "
-                         "spiking on a quiet unit. none: nothing.")
+                    choices=("median", "none"),
+                    help="median: the strip above each raster, showing each "
+                         "other event's 5th-95th percentile and median. none: "
+                         "no strip. Nothing is ever drawn inside the raster.")
     args = ap.parse_args()
 
     sid, sdir = args.session_id, args.synced
