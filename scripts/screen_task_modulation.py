@@ -307,6 +307,8 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
     pmat_t = np.ones((len(TESTS), nU))
     obs_t = np.full((len(TESTS), nU), np.nan)
     trr = np.full((len(TESTS), nU), np.nan)
+    cons_l = np.full((len(TESTS), nU), np.nan)
+    cons_b = np.full((len(TESTS), nU), np.nan)
     obs_l = np.full((len(TESTS), nU), np.nan)
     loc = np.full((len(TESTS), nU), np.nan)
 
@@ -329,7 +331,17 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
         null = S.dot(D) / np.maximum(cnt, 1)
         p = np.where(ok, ((np.abs(null) >= np.abs(mean)).sum(axis=0) + 1.0)
                      / (args.n_perm + 1.0), np.nan)
-        return p, mean, ref, res, cnt, ok
+        # CONSISTENCY: on what fraction of trials does the difference actually
+        # point the way the mean says? A permutation test says the average
+        # moved; it does not say the neuron did this on most trials, and a
+        # sparse cell can clear it on a handful. Ties -- both windows empty,
+        # which is most trials for a quiet neuron -- count as NOT showing it,
+        # because a trial with no spikes either side does not show higher or
+        # lower activity.
+        sgn = np.sign(D) * np.sign(mean)[None, :]
+        cons = np.where(ok, np.where(valid & (sgn > 0), 1.0, 0.0).sum(axis=0)
+                        / np.maximum(cnt, 1), np.nan)
+        return p, mean, ref, res, cnt, ok, cons
 
     for i, (e, a, b) in enumerate(TESTS):
         w = round(b - a, 6)
@@ -342,10 +354,10 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
         # port, so almost every window differs from it (137 of 138 neurons
         # "responsive", and 38% false positives in the null check). The local
         # reference validates at 1.0% against a nominal 5%.
-        pl, ml, rl, _rs, _c, _o = perm_p(X, L[(e, w)], b - a, w, rng)
-        pmat_l[i], obs_l[i], loc[i] = pl, ml, rl
+        pl, ml, rl, _rs, _c, _o, cl = perm_p(X, L[(e, w)], b - a, w, rng)
+        pmat_l[i], obs_l[i], loc[i], cons_l[i] = pl, ml, rl, cl
         # kept as a reported column, not as the criterion
-        pt, mt, rt_, _a2, _b2, _c2 = perm_p(X, Trate, b - a, None, rng)
+        pt, mt, rt_, _a2, _b2, _c2, ct = perm_p(X, Trate, b - a, None, rng)
         pmat_t[i], obs_t[i], trr[i] = pt, mt, rt_
         valid = np.isfinite(X) & np.isfinite(Y)
         D = np.where(valid, X / (b - a) - Y / w, 0.0)
@@ -354,25 +366,21 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
         ok = cnt >= args.min_trials
         if not ok.any():
             continue
-        with np.errstate(invalid="ignore", divide="ignore"):
-            obs[i] = np.where(ok, D.sum(axis=0) / np.maximum(cnt, 1), np.nan)
-            rsp[i] = np.where(ok, np.where(valid, X / (b - a), 0.0).sum(axis=0)
-                              / np.maximum(cnt, 1), np.nan)
-            bas[i] = np.where(ok, np.where(valid, Y / w, 0.0).sum(axis=0)
-                              / np.maximum(cnt, 1), np.nan)
-        S = rng.choice([-1.0, 1.0], size=(P, D.shape[0]))
-        null = S.dot(D) / np.maximum(cnt, 1)          # (P, nU)
-        # +1 on both sides: a permutation p of exactly 0 is not a thing
-        pmat[i] = np.where(ok,
-                           ((np.abs(null) >= np.abs(obs[i])).sum(axis=0) + 1.0)
-                           / (P + 1.0), np.nan)
+        pb, mb, rb, sb, cb, okb, consb = perm_p(X, Y, b - a, w, rng)
+        pmat[i], obs[i], bas[i], rsp[i] = pb, mb, rb, sb
+        nn[i] = cb
+        cons_b[i] = consb
 
     rows = []
     for j, u in enumerate(unit_ids):
         adj = holm(pmat[:, j])
         adl = holm(pmat_l[:, j])
         sig = np.isfinite(adj) & (adj < args.alpha)
+        sig = sig & (np.nan_to_num(cons_b[:, j]) >= args.min_consistency)
         sil = np.isfinite(adl) & (adl < args.alpha)
+        # A window only counts if the effect is significant AND present on
+        # at least --min_consistency of the individual trials.
+        sil = sil & (np.nan_to_num(cons_l[:, j]) >= args.min_consistency)
         if args.criterion == "local":
             keep = bool(sil.any())
         elif args.criterion == "baseline":
@@ -392,11 +400,13 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
                              p_base=float(pmat[i, j]),
                              p_holm_base=float(adj[i]) if np.isfinite(adj[i])
                              else np.nan,
+                             consistency_base=float(cons_b[i, j]),
                              sig_base=bool(sig[i]),
                              p_local=float(pmat_l[i, j]),
                              p_trial=float(pmat_t[i, j]),
                              p_holm=float(adl[i]) if np.isfinite(adl[i])
                              else np.nan,
+                             consistency=float(cons_l[i, j]),
                              significant=bool(sil[i]),
                              unit_modulated=keep))
     return pd.DataFrame(rows)
@@ -468,7 +478,8 @@ def draw(unit, sp, tid, anchors, cls, sid, df_u, bin_s, sigma_s, verdict,
                             np.where(klass[idx[m]] == "catch-correct", C_CAT,
                                      C_REW))
             ax.scatter(rel[m], row_of[idx[m]] + 0.5, s=0.75, c=cols,
-                       marker="|", linewidths=0.55, zorder=3)
+                       marker="|", linewidths=0.55, zorder=3,
+                       rasterized=True)
         ax.axvline(0, color="#000000", lw=1.0, zorder=5)
         cum = 0
         for nm in ("rewarded", "catch-correct"):
@@ -617,6 +628,12 @@ def main():
                          "in the null check, so they cannot share spikes")
     ap.add_argument("--bin_ms", type=float, default=1.0)
     ap.add_argument("--sigma_ms", type=float, default=30.0)
+    ap.add_argument("--min_consistency", type=float, default=0.75,
+                    help="fraction of individual trials on which the "
+                         "difference must point the same way as the mean. "
+                         "Ties count as failures: a trial with no spikes "
+                         "in either window does not show the effect.")
+    ap.add_argument("--pdf_dpi", type=int, default=85)
     ap.add_argument("--png_units", default="",
                     help="comma-separated unit ids to also save as png")
     ap.add_argument("--no_kept_pdf", action="store_true",
@@ -761,7 +778,7 @@ def main():
                             "dropped":
                             "DROPPED -- no transient, and no difference from "
                             "the pre-poke baseline"}[name], mr)
-                pdf.savefig(fig, dpi=110)
+                pdf.savefig(fig, dpi=args.pdf_dpi)
                 if str(u) in want_png:
                     fig.savefig(os.path.join(
                         OUT, "modulation_%s_u%d.png" % (sid, u)), dpi=130)
