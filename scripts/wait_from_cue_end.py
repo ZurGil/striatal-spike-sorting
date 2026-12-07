@@ -680,8 +680,12 @@ def summary_figure(df, args, path, nd=None, null_r=None, pooled=None,
         common = ja.index.intersection(jb.index)
         ax.plot(jb[common].values, ja[common].values, "o", ms=5, color=col,
                 alpha=0.85, zorder=4)
-    lim = [min(-0.02, float(np.nanmin(np.r_[a.r2.values, b.r2.values])) - 0.01),
-           max(0.05, float(np.nanmax(np.r_[a.r2.values, b.r2.values])) + 0.01)]
+    # limits from the PLOTTED models only -- OLS is off scale by design and
+    # including it here shrinks every real point into the top corner.
+    shown = [k for _, k, _c, _n in MODEL_STYLE]
+    v = np.r_[a[a.model.isin(shown)].r2.values, b[b.model.isin(shown)].r2.values]
+    lim = [min(-0.02, float(np.nanmin(v)) - 0.01),
+           max(0.05, float(np.nanmax(v)) + 0.01)]
     ax.plot(lim, lim, "-", color="#bbbbbb", lw=1.1, zorder=2)
     ax.set_xlim(lim)
     ax.set_ylim(lim)
