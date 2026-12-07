@@ -286,9 +286,27 @@ def draw(unit, sp, tt, tids, anchors, sid, dur_total, args_events="lines",
                     rr = np.arange(r0, r1) + 0.5
                     lab = (EVENT_SHORT[k2] if (r0 == 0 and c == 0) else None)
                     if args_events == "median":
-                        med = float(np.median(ee[np.isfinite(ee)])) \
-                            if np.isfinite(ee).any() else np.nan
-                        if np.isfinite(med) and lo <= med < hi:
+                        # A bare median line says every trial shares that
+                        # moment, which is false for most pairs and true for
+                        # one: stimulus start sits 0.362 s before stimulus end
+                        # on all 180 trials to within a millisecond, because
+                        # the rat withdraws at the minimum sample time, while
+                        # the side poke spans 0.31-0.68 s over the same trials.
+                        # The band is the 5th to 95th percentile, so a line
+                        # that really is vertical is SEEN to be vertical and
+                        # one that is not cannot pretend.
+                        f = ee[np.isfinite(ee)]
+                        if not len(f):
+                            continue
+                        med = float(np.median(f))
+                        p5, p95 = (float(np.percentile(f, 5)),
+                                   float(np.percentile(f, 95)))
+                        if p95 >= lo and p5 < hi:
+                            ax.fill_betweenx([r0, r1], max(p5, lo),
+                                             min(p95, hi),
+                                             color=EVENT_COLOR[k2], alpha=0.16,
+                                             lw=0, zorder=1)
+                        if lo <= med < hi:
                             ax.plot([med, med], [r0, r1], "--", lw=1.2,
                                     color=EVENT_COLOR[k2], alpha=0.95,
                                     zorder=2, label=lab)
@@ -347,8 +365,9 @@ def draw(unit, sp, tt, tids, anchors, sid, dur_total, args_events="lines",
                  "rate = %g ms bins averaged over trials, then a Gaussian of "
                  "sigma %g ms       %s rate axis"
                  % (sid, unit, label_note, mean_rate, ncat, nerr,
-                    {"median": "green dashed = MEDIAN time of the other events,"
-                               " per outcome group (not per trial)",
+                    {"median": "green dashed = MEDIAN time of the other"
+                               " events, shaded = 5th-95th percentile over"
+                               " trials (per outcome group)",
                      "lines": "green = the other events, trial by trial -- on a"
                               " quiet unit these can outnumber the spikes",
                      "none": "other events not drawn"}[args_events],
