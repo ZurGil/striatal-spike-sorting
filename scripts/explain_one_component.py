@@ -99,6 +99,7 @@ def main():
     ap.add_argument("--label", default="good")
     ap.add_argument("--base_from", type=float, default=-2.0)
     ap.add_argument("--align", choices=["warp", "abs"], default="warp")
+    ap.add_argument("--tag", default="")
     ap.add_argument("--smooth", type=float, default=0.100)
     ap.add_argument("--min_wait", type=float, default=0.5)
     ap.add_argument("--abs_from", type=float, default=-0.5)
@@ -110,7 +111,8 @@ def main():
     ap.add_argument("--ncell", type=int, default=5,
                     help="how many top-loading cells to draw measured")
     args = ap.parse_args()
-    sid, al, r = args.session_id, args.align, args.comp - 1
+    sid = args.session_id + (("_" + args.tag) if args.tag else "")
+    al, r = args.align, args.comp - 1
 
     nn = pd.read_csv(os.path.join(OUT, "tca_%s_%s_neurons.csv" % (sid, al)))
     tf = pd.read_csv(os.path.join(OUT, "tca_%s_%s_time.csv" % (sid, al)))

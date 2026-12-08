@@ -539,9 +539,12 @@ def main():
                     help="and its restarts must agree at least this well")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--ignore_selection", action="store_true")
+    ap.add_argument("--tag", default="",
+                    help="suffix for the output files, so a fit at a "
+                         "different rank does not overwrite another")
     args = ap.parse_args()
 
-    sid = args.session_id
+    sid = args.session_id + (("_" + args.tag) if args.tag else "")
     rng = np.random.RandomState(args.seed)
     P = prepare(args)
     X, M, bounds, taxis = P["X"], P["M"], P["bounds"], P["taxis"]

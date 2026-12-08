@@ -61,8 +61,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("session_id")
     ap.add_argument("--align", choices=["warp", "abs"], default="warp")
+    ap.add_argument("--tag", default="")
     args = ap.parse_args()
-    sid, al = args.session_id, args.align
+    sid = args.session_id + (("_" + args.tag) if args.tag else "")
+    al = args.align
 
     tf = pd.read_csv(os.path.join(OUT, "tca_%s_%s_time.csv" % (sid, al)))
     tt = pd.read_csv(os.path.join(OUT, "tca_%s_%s_trials.csv" % (sid, al)))
@@ -106,8 +108,11 @@ def main():
         "the rat waited.")
     fig.text(0.04, 0.962, head, fontsize=10.5, va="top", color="#111")
 
-    top = 0.905
-    ph = 0.86 / rows
+    # the header is a fixed number of LINES, so its height in figure
+    # fractions grows as the page gets shorter -- a 4-row page and a
+    # 2-row page cannot share a hard-coded top edge
+    top = 1.0 - 5.6 * (10.5 * 1.35 / 72.0) / fig.get_figheight()
+    ph = (top - 0.05) / rows
     for r in range(R):
         i, j = divmod(r, ncol)
         ax = fig.add_axes([0.055 + j * 0.315, top - (i + 1) * ph + 0.055,
