@@ -208,7 +208,64 @@ def build(sdir, args):
             dict(zip(tid, cls)), trial_epoch)
 
 
-def counts(path, unit_ids, tid, anchors, base, args, trial_epoch=None):
+def load_selection(sdir, tid, unit_ids, ignore=False):
+    """Which trials each unit was actually present for -- from the verdicts.
+
+    unit_trial_selection.parquet carries one true/false per (unit, trial),
+    materialised from the stability windows marked in the review tool. Every
+    unit has a row for every trial and a unit nobody restricted is True
+    throughout, so there is no absent-means-everything rule to remember.
+
+    This screen ignored the file until now, which meant testing neurons on
+    trials the curator had already recorded them as absent for. Unit 30 of
+    20260923_105129 falls off the probe at trial 530 and is marked to keep
+    0-521; the screen was reading all 651. Six other responsive units were
+    marked and read in full the same way.
+    """
+    nT, nU = len(tid), len(unit_ids)
+    keep = np.ones((nT, nU), dtype=bool)
+    path = os.path.join(sdir, "unit_trial_selection.parquet")
+    if ignore:
+        print("   --ignore_selection: curator trial selections NOT applied")
+        return keep, []
+    if not os.path.exists(path):
+        print("   NOTE: no unit_trial_selection.parquet here -- every trial "
+              "used. Re-run the pipeline for this session to add it.")
+        return keep, []
+    sel = pd.read_parquet(path)
+    tpos = {int(x): i for i, x in enumerate(tid)}
+    upos = {int(u): j for j, u in enumerate(unit_ids)}
+    sel = sel[sel.unit_id.isin(upos) & sel.trial_id.isin(tpos)]
+    off = sel[~sel.selected.astype(bool)]
+    if len(off):
+        keep[off.trial_id.map(tpos).to_numpy(),
+             off.unit_id.map(upos).to_numpy()] = False
+    n = keep.sum(axis=0)
+    restricted = [(int(unit_ids[j]), int(n[j])) for j in range(nU)
+                  if n[j] < nT]
+    if restricted:
+        print("   %d of %d units carry a trial selection:" % (len(restricted), nU))
+        for u, k in sorted(restricted, key=lambda r: r[1]):
+            print("      unit %-6d keeps %d of %d trials" % (u, k, nT))
+    else:
+        print("   no unit is restricted by a trial selection")
+    return keep, restricted
+
+
+def restrict_spikes(spu, tid, tid_u):
+    """Re-index a (trial_index, spike_time) pair onto a subset of trials."""
+    idx, st = spu
+    tpos = {int(x): i for i, x in enumerate(tid)}
+    remap = np.full(len(tid), -1, dtype=int)
+    for k, x in enumerate(tid_u):
+        remap[tpos[int(x)]] = k
+    new = remap[np.asarray(idx, dtype=int)]
+    m = new >= 0
+    return new[m], np.asarray(st)[m]
+
+
+def counts(path, unit_ids, tid, anchors, base, args, trial_epoch=None,
+           keep=None):
     """Per trial: baseline count, and the count in every tested window."""
     uidx = {u: i for i, u in enumerate(unit_ids)}
     tidx = {t: i for i, t in enumerate(tid)}
@@ -288,6 +345,18 @@ def counts(path, unit_ids, tid, anchors, base, args, trial_epoch=None):
         m = (rt >= 0) & (rt < tdur[ti])
         if m.any():
             np.add.at(T, (ti[m], u[m]), 1)
+    if keep is not None:
+        # A trial the curator excluded for this unit is not a trial with zero
+        # spikes -- it is a trial with no measurement. NaN, not 0, so the
+        # paired test drops it rather than scoring it as silence.
+        bad = ~keep
+        for w in B:
+            B[w][bad] = np.nan
+        for k in W:
+            W[k][bad] = np.nan
+        for k in L:
+            L[k][bad] = np.nan
+        T[bad] = np.nan
     return B, W, L, (T, tdur)
 
 
@@ -459,7 +528,7 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
 
 # ------------------------------------------------------------------- figures
 def draw(unit, sp, tid, anchors, cls, sid, df_u, bin_s, sigma_s, verdict,
-         mean_rate):
+         mean_rate, n_all=None):
     idx, st = sp
     order = np.argsort([{"rewarded": 0, "catch-correct": 1,
                          "error": 2}[cls[t]] for t in tid], kind="stable")
@@ -578,11 +647,14 @@ def draw(unit, sp, tid, anchors, cls, sid, df_u, bin_s, sigma_s, verdict,
     nr = int((klass == "rewarded").sum())
     nc = int((klass == "catch-correct").sum())
     ne = int((klass == "error").sum())
-    fig.suptitle("%s   unit %d   %.2f sp/s   %s\n"
+    fig.suptitle("%s   unit %d   %.2f sp/s   %s%s\n"
                  "%d rewarded (purple), %d catch-correct (blue), %d error "
                  "(red)    baseline = the window before the centre poke, same "
                  "trial    rate = %g ms bins, Gaussian sigma %g ms"
-                 % (sid, unit, mean_rate, verdict, nr, nc, ne,
+                 % (sid, unit, mean_rate, verdict,
+                    "" if n_all is None or n_all == n else
+                    "   [%d of %d trials -- the rest marked absent]"
+                    % (n, n_all), nr, nc, ne,
                     bin_s * 1000, sigma_s * 1000),
                  fontsize=10, x=0.010, ha="left")
     return fig
@@ -689,6 +761,9 @@ def main():
                          "difference must point the same way as the mean. "
                          "Ties count as failures: a trial with no spikes "
                          "in either window does not show the effect.")
+    ap.add_argument("--ignore_selection", action="store_true",
+                    help="test every trial even where the curator marked the "
+                         "unit as absent. For reproducing older runs only.")
     ap.add_argument("--pdf_dpi", type=int, default=85)
     ap.add_argument("--png_units", default="",
                     help="comma-separated unit ids to also save as png")
@@ -711,6 +786,10 @@ def main():
     good = units[units.quality_label.astype(str) == args.label]
     unit_ids = [int(u) for u in good.unit_id.values]
     print("   %d %s units" % (len(unit_ids), args.label))
+    keep, restricted = load_selection(sdir, tid, unit_ids,
+                                      args.ignore_selection)
+    kept_tid = {int(u): [tid[i] for i in range(len(tid)) if keep[i, j]]
+                for j, u in enumerate(unit_ids)}
 
     spath = os.path.join(sdir, "spikes.parquet")
 
@@ -757,7 +836,7 @@ def main():
             print("      null round %d: %d trials carry both windows"
                   % (rep + 1, len(fake)))
             Bn, Wn, Ln, Tn = counts(spath, unit_ids, tid, fakes, fbase,
-                                    args, trial_epoch)
+                                    args, trial_epoch, keep=keep)
             dn = screen(units, unit_ids, Bn, Wn, Ln, Tn, args,
                         np.random.RandomState(1000 + rep))
             f = float(dn.groupby("unit_id").unit_modulated.first().mean())
@@ -769,7 +848,7 @@ def main():
               "n = %d rounds" % (100 * np.mean(fr), args.alpha, len(fr)))
 
     B, W, L, TR = counts(spath, unit_ids, tid, anchors, base, args,
-                         trial_epoch)
+                         trial_epoch, keep=keep)
     df = screen(units, unit_ids, B, W, L, TR, args)
     df.insert(0, "session", sid)
     df.to_csv(os.path.join(OUT, "modulation_%s.csv" % sid), index=False)
@@ -822,8 +901,14 @@ def main():
         path = os.path.join(OUT, "modulation_%s_%s.pdf" % (sid, name))
         with PdfPages(path) as pdf:
             for i, u in enumerate(ids):
-                mr = len(sp[u][1]) / dur if dur > 0 else 0.0
-                fig = draw(u, sp[u], tid, anchors, cls, sid,
+                # the page shows the trials the test used, not every trial
+                tu = kept_tid[int(u)]
+                spu = (sp[u] if len(tu) == len(tid)
+                       else restrict_spikes(sp[u], tid, tu))
+                du = (dur if len(tu) == len(tid)
+                      else dur * float(len(tu)) / max(len(tid), 1))
+                mr = len(spu[1]) / du if du > 0 else 0.0
+                fig = draw(u, spu, tu, anchors, cls, sid,
                            df[df.unit_id == u], args.bin_ms / 1000.0,
                            args.sigma_ms / 1000.0,
                            {"responsive":
@@ -833,7 +918,8 @@ def main():
                             "but nothing transient at any event",
                             "dropped":
                             "DROPPED -- no transient, and no difference from "
-                            "the pre-poke baseline"}[name], mr)
+                            "the pre-poke baseline"}[name], mr,
+                                   n_all=len(tid))
                 pdf.savefig(fig, dpi=args.pdf_dpi)
                 if str(u) in want_png:
                     fig.savefig(os.path.join(
