@@ -458,36 +458,14 @@ def draw(F, lam, diag, unit_ids, used, wait, cls, bounds, taxis, args, sid):
 
 # ------------------------------------------------------------------- main
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("session_id")
-    ap.add_argument("--synced", required=True)
-    ap.add_argument("--csv", default="")
-    ap.add_argument("--label", default="good")
-    ap.add_argument("--base_from", type=float, default=-2.0)
-    ap.add_argument("--align", choices=["warp", "abs"], default="warp")
-    ap.add_argument("--smooth", type=float, default=0.100)
-    ap.add_argument("--min_wait", type=float, default=0.5,
-                    help="a 40-bin warp of a 0.1 s wait is not a measurement")
-    ap.add_argument("--abs_from", type=float, default=-0.5)
-    ap.add_argument("--abs_to", type=float, default=8.0)
-    ap.add_argument("--abs_bin", type=float, default=0.050)
-    ap.add_argument("--rmax", type=int, default=8)
-    ap.add_argument("--rank", type=int, default=0, help="0 = choose by CV")
-    ap.add_argument("--show", type=int, default=6)
-    ap.add_argument("--restarts", type=int, default=6)
-    ap.add_argument("--iters", type=int, default=250)
-    ap.add_argument("--cv_folds", type=int, default=3)
-    ap.add_argument("--cv_tol", type=float, default=0.010,
-                    help="a rank must buy at least this much held-out R2")
-    ap.add_argument("--min_sim", type=float, default=0.80,
-                    help="and its restarts must agree at least this well")
-    ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--ignore_selection", action="store_true")
-    args = ap.parse_args()
+def prepare(args):
+    """Everything up to the tensor: units, trials, spikes, X and its mask.
 
+    Pulled out of main() so that a second script can rebuild the EXACT same
+    tensor the fit saw. A figure that re-implements the selection rules is a
+    figure that can quietly disagree with the result it claims to explain.
+    """
     sid, sdir = args.session_id, args.synced
-    rng = np.random.RandomState(args.seed)
     csv = args.csv or os.path.join(OUT, "modulation_%s.csv" % sid)
     d = pd.read_csv(csv)
     resp = sorted(int(u) for u in d[d.unit_modulated].unit_id.unique())
@@ -530,6 +508,45 @@ def main():
                                             used, args)
     print("   tensor %d x %d x %d, %.1f%% of entries observed"
           % (X.shape[0], X.shape[1], X.shape[2], 100.0 * M.mean()))
+    return dict(X=X, M=M, bounds=bounds, taxis=taxis, rms=rms, sp=sp,
+                unit_ids=unit_ids, keep=keep, used=used, wait=wait, cls=cls,
+                anchors=anchors, tid=tid, trials=trials, units=units)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("session_id")
+    ap.add_argument("--synced", required=True)
+    ap.add_argument("--csv", default="")
+    ap.add_argument("--label", default="good")
+    ap.add_argument("--base_from", type=float, default=-2.0)
+    ap.add_argument("--align", choices=["warp", "abs"], default="warp")
+    ap.add_argument("--smooth", type=float, default=0.100)
+    ap.add_argument("--min_wait", type=float, default=0.5,
+                    help="a 40-bin warp of a 0.1 s wait is not a measurement")
+    ap.add_argument("--abs_from", type=float, default=-0.5)
+    ap.add_argument("--abs_to", type=float, default=8.0)
+    ap.add_argument("--abs_bin", type=float, default=0.050)
+    ap.add_argument("--rmax", type=int, default=8)
+    ap.add_argument("--rank", type=int, default=0, help="0 = choose by CV")
+    ap.add_argument("--show", type=int, default=6)
+    ap.add_argument("--restarts", type=int, default=6)
+    ap.add_argument("--iters", type=int, default=250)
+    ap.add_argument("--cv_folds", type=int, default=3)
+    ap.add_argument("--cv_tol", type=float, default=0.010,
+                    help="a rank must buy at least this much held-out R2")
+    ap.add_argument("--min_sim", type=float, default=0.80,
+                    help="and its restarts must agree at least this well")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--ignore_selection", action="store_true")
+    args = ap.parse_args()
+
+    sid = args.session_id
+    rng = np.random.RandomState(args.seed)
+    P = prepare(args)
+    X, M, bounds, taxis = P["X"], P["M"], P["bounds"], P["taxis"]
+    unit_ids, used, wait, cls = (P["unit_ids"], P["used"], P["wait"],
+                                 P["cls"])
 
     # ---- rank
     folds = make_folds(X.shape, args.cv_folds, args.seed + 777)
