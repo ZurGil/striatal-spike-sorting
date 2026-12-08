@@ -10,6 +10,28 @@ Firing rate alone cannot make this call -- unit 436 is a perfectly healthy
 well-isolated cell that simply does not care what the rat is doing -- so the
 test is of modulation, not of rate.
 
+WHAT COUNTS AS A RESPONSE
+=========================
+Two conditions, both on the same window:
+
+  SIGNIFICANT   a sign-flip permutation test against an equal-width reference
+                drawn just before the event, Holm-corrected across the 13
+                windows, at --alpha.
+  DEEP ENOUGH   the mean change is at least --min_depth spikes/s. Default
+                0.7 sp/s, which over a 250 ms window is about 0.18 spikes per
+                trial.
+
+The depth term is what the earlier per-trial consistency bar was reaching for
+and could not deliver. Consistency over a 250 ms window is capped at
+1 - (fraction of trials with no spikes in EITHER window) / 2, so a sparse cell
+cannot score above about 0.6 however real its response: units 225 and 479, at
+24 and 29 sp/s, peak at 0.62 while being significant at the floor of the test
+on five and seven windows. The bar therefore ranked neurons by how often they
+are silent, not by whether they respond, and that is a firing-rate filter
+under another name. Consistency is still computed under both tie rules and
+written to the CSV, because it answers a different and useful question -- how
+reliable is this response trial to trial -- just not this one.
+
 THE SIX EVENTS
 ==============
 centre poke   the rat pokes into the centre port: the end of wait_Cin, which
@@ -389,11 +411,18 @@ def screen(units, unit_ids, B, W, L, TR, args, rng=None):
     for j, u in enumerate(unit_ids):
         adj = holm(pmat[:, j])
         adl = holm(pmat_l[:, j])
+        # A window counts when the effect is SIGNIFICANT and DEEP ENOUGH TO
+        # MATTER: at least --min_depth spikes/s away from its reference.
+        # Per-trial consistency is still computed and printed on every page,
+        # but it no longer gates. In a 250 ms window it is capped at
+        # 1 - (fraction of trials with no spikes in either window) / 2, so it
+        # scores a neuron by how often it is silent rather than by how it
+        # responds -- which is a firing-rate filter wearing a different name.
         sig = np.isfinite(adj) & (adj < args.alpha)
+        sig = sig & (np.abs(np.nan_to_num(obs[:, j])) >= args.min_depth)
         sig = sig & (np.nan_to_num(cons_b[:, j]) >= args.min_consistency)
         sil = np.isfinite(adl) & (adl < args.alpha)
-        # A window only counts if the effect is significant AND present on
-        # at least --min_consistency of the individual trials.
+        sil = sil & (np.abs(np.nan_to_num(obs_l[:, j])) >= args.min_depth)
         sil = sil & (np.nan_to_num(cons_l[:, j]) >= args.min_consistency)
         if args.criterion == "local":
             keep = bool(sil.any())
@@ -538,8 +567,9 @@ def draw(unit, sp, tid, anchors, cls, sid, df_u, bin_s, sigma_s, verdict,
         if len(d):
             best = d.loc[d.p_holm.idxmin()] if d.p_holm.notna().any() else None
             if best is not None and np.isfinite(best.p_holm):
-                axr.set_title("best p(Holm) = %.3g%s" %
-                              (best.p_holm, "  *" if best.significant else ""),
+                axr.set_title(u"p(Holm) %.3g   Δ %+.2f sp/s%s" %
+                              (best.p_holm, best.change_vs_local,
+                               "  *" if best.significant else ""),
                               fontsize=7.5, loc="right",
                               color=("#b3471f" if best.significant else "#777777"))
     for axr in rate_axes:
@@ -648,7 +678,13 @@ def main():
                     choices=("half", "fail"),
                     help="how a trial with no spikes in either window "
                          "counts toward consistency")
-    ap.add_argument("--min_consistency", type=float, default=0.65,
+    ap.add_argument("--min_depth", type=float, default=0.7,
+                    help="smallest change from the reference, in spikes per "
+                         "second, that counts as a response. 0.7 sp/s over a "
+                         "250 ms window is ~0.18 spikes per trial; below that "
+                         "a neuron can be significant and still contribute "
+                         "nothing to any population measure.")
+    ap.add_argument("--min_consistency", type=float, default=0.0,
                     help="fraction of individual trials on which the "
                          "difference must point the same way as the mean. "
                          "Ties count as failures: a trial with no spikes "
