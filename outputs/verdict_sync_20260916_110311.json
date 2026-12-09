@@ -1,22 +1,22 @@
 {
   "session_id": "20260916_110311",
-  "synced_at": "2026-11-16T13:50:33",
+  "synced_at": "2026-12-09T16:22:40",
   "kilosort_dir": "Z:/Gil/Shamir_1/20260916_110311.rec\\20260916_110311.kilosort\\kilosort4",
   "applied": {
     "verdicts": {
-      "dump": "D:\\Gil\\spike_sorting_agent\\outputs\\review_verdicts\\20260916_110311\\verdicts.json",
-      "sha1": "f1bf1463195d1efe1944e9a9af90883869ac2446",
-      "n_documents": 240
+      "dump": "outputs/review_verdicts/20260916_110311\\verdicts.json",
+      "sha1": "8da5a2f22b1451e69a221d675cc9ac0bfe0d39be",
+      "n_documents": 344
     },
     "trial_selections": {
-      "dump": "D:\\Gil\\spike_sorting_agent\\outputs\\review_verdicts\\20260916_110311\\trial_selections.json",
-      "sha1": "33f1c6b4691aae39b55739589793d4a3c6c3c9e2",
-      "n_documents": 20
+      "dump": "outputs/review_verdicts/20260916_110311\\trial_selections.json",
+      "sha1": "3991882f6329b90eea004b21ac27f6cabf253b1c",
+      "n_documents": 25
     },
     "merge_verdicts": {
-      "dump": "D:\\Gil\\spike_sorting_agent\\outputs\\review_verdicts\\20260916_110311\\merge_verdicts.json",
-      "sha1": "8714cff6ec4459f92ced0ce63c52fecf016e95de",
-      "n_documents": 10
+      "dump": "outputs/review_verdicts/20260916_110311\\merge_verdicts.json",
+      "sha1": "6ad5857303ac8f6b83d425e6647665bac67f3237",
+      "n_documents": 25
     }
   },
   "deliberately_skipped": [],
@@ -24,10 +24,6 @@
     "-m",
     "sync_pipeline.process_session",
     "--rec_folder",
-    "Z:/Gil/Shamir_1/20260916_110311.rec",
-    "--rat_root",
-    "Z:/Gil/Shamir_1"
-  ],
-  "verified": true,
-  "verify_exit_code": 0
+    "Z:/Gil/Shamir_1/20260916_110311.rec"
+  ]
 }

@@ -1,16 +1,14 @@
 VERDICT DUMP -- 20260916_110311
-written 2026-11-16T13:39:31 from the review tool's live database
-source  https://claude.ai/artifact/FS2ySxRCF6ecGRduMmA2Ap (= /code/artifact/74dec064-c86a-46a3-8c03-f112ee4ecb05)
+written 2026-12-09T16:22:27 from the review tool's live database
+source  (not recorded -- pass --source next time)
         collections verdicts, merge_verdicts, trial_selections
 
-unit verdicts       240   {'good': 114, 'mua': 113, 'noise': 13}
-merge verdicts       10   {'merge': 8, 'separate': 2}
-trial selections     20
-
-Review in progress: 240 of 472 units carry a verdict. Applies to kilosort4/ (KS 4.1.7, the sort of record), NOT to kilosort4_cluster_4.0.24_NOT_CURATED.
+unit verdicts       344   {'mua': 179, 'good': 137, 'noise': 28}
+merge verdicts       25   {'merge': 23, 'separate': 2}
+trial selections     25
 
 sha256                                                            file
-ab852a90605f1e87df1787635c8569bfa97f97ed7778468fde9150537299a595  verdicts.json  14494 bytes
-11dc6da56f95edbdd8a354d89da7871f1d0610c7b87e7610a95d77188487bfcb  merge_verdicts.json  3724 bytes
-f3acb309c81bbde245bdf67991f19720ec379b3fec93f8a0e4ca2ea0d808ab1f  trial_selections.json  9377 bytes
-9bdd8909572ec05268fc3339dde892c204e986debdc744243689f8a5c0046052  manual_verdicts.csv  5387 bytes
+4566ba7c417b27598432ddef9edf6c7c3e392faae617f5c80cc5f21f49ddbab4  verdicts.json  20760 bytes
+1a58bc1c9c4ddba7d4f07dc8463f0a020548bc94124c077c5bf48d18ccfa8fb4  merge_verdicts.json  9211 bytes
+9c7c4837522fda1169911c2f01683b85020d02f71144d02bc95eee6d1a9ca1ea  trial_selections.json  12155 bytes
+8d60f9632069e8115782084dd6ce2ef3afd8461155143628804ed65b9fafa79f  manual_verdicts.csv  7701 bytes
