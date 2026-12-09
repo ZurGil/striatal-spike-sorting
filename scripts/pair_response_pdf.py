@@ -113,6 +113,11 @@ def main():
     ap.add_argument("--b", required=True)
     ap.add_argument("--responsive_only", action="store_true",
                     help="only the B units the screen kept")
+    ap.add_argument("--as_given", action="store_true",
+                    help="draw every pair in the table, without keeping "
+                         "only the good-to-good ones -- for a table that "
+                         "has already been filtered, such as the "
+                         "responsive set")
     ap.add_argument("--matches", default="",
                     help="which matcher's pairs to draw; the default is "
                          "ours. Point it at the UnitMatch table to draw "
@@ -153,7 +158,8 @@ def main():
     pair, score = {}, {}
     for _i, r in mt.iterrows():
         a, b = int(r.unit_a), int(r.unit_b)
-        if a in mpa and b in mpb and mpa[a] in ga and mpb[b] in gb:
+        if a in mpa and b in mpb and (args.as_given or
+                                      (mpa[a] in ga and mpb[b] in gb)):
             pair[mpb[b]] = mpa[a]
             score[mpb[b]] = float(r.score)
 

@@ -56,6 +56,7 @@ OUT = os.path.join(ROOT, "outputs")
 MDIR = os.path.join(OUT, "unit_matching")
 
 from match_units_across_sessions import waveform_dir              # noqa: E402
+from match_response_agreement import SYNCED                       # noqa: E402
 
 import UnitMatchPy.default_params as dp                           # noqa: E402
 import UnitMatchPy.overlord as om                                 # noqa: E402
@@ -65,11 +66,37 @@ import UnitMatchPy.utils as umu                                   # noqa: E402
 MIN_SPIKES = 20
 
 
-def load(session):
+def responsive_clusters(session):
+    """The RAW clusters whose curated unit passed the modulation screen.
+
+    The screen works on curated units and the waveforms are per raw cluster,
+    so a merged unit has to be expanded back into its parents or it drops
+    out of the subset entirely.
+    """
+    import pandas as pd
+    sdir = SYNCED % (session, session)
+    u = pd.read_parquet(os.path.join(sdir, "units.parquet"))
+    d = pd.read_csv(os.path.join(OUT, "modulation_%s.csv" % session))
+    resp = set(int(x) for x in d[d.unit_modulated].unit_id.unique())
+    out = set()
+    for _i, r in u.iterrows():
+        uid = int(r.unit_id)
+        if uid not in resp:
+            continue
+        out.add(uid)
+        if bool(r.is_merged) and isinstance(r.parent_unit_ids, str):
+            for q in r.parent_unit_ids.split("+"):
+                out.add(int(q))
+    return out
+
+
+def load(session, subset=None):
     z = np.load(os.path.join(waveform_dir(session), "unit_waveforms.npz"))
     wf = z["mean_wf"]                       # (units, 2 halves, time, chan)
     ns = z["n_spikes"]
     ok = ns.min(axis=1) >= MIN_SPIKES
+    if subset is not None:
+        ok = ok & np.array([int(u) in subset for u in z["unit_ids"]])
     # UnitMatch wants (unit, time, channel, half)
     w = np.transpose(wf[ok], (0, 2, 3, 1)).astype(np.float64)
     # UnitMatch works in three dimensions: (x, y, z). A Neuropixels 1.0
@@ -89,10 +116,20 @@ def main():
                     help="sample of the trough; ours is 31, the UnitMatch "
                          "default assumes 41")
     ap.add_argument("--threshold", type=float, default=0.5)
+    ap.add_argument("--responsive", action="store_true",
+                    help="put ONLY the units that passed the modulation "
+                         "screen into the pool, instead of matching "
+                         "everything and filtering afterwards")
+    ap.add_argument("--tag", default="")
     args = ap.parse_args()
     os.makedirs(MDIR, exist_ok=True)
+    tag = ("_" + args.tag) if args.tag else ""
 
-    A, B = load(args.a), load(args.b)
+    sub_a = responsive_clusters(args.a) if args.responsive else None
+    sub_b = responsive_clusters(args.b) if args.responsive else None
+    A, B = load(args.a, sub_a), load(args.b, sub_b)
+    if args.responsive:
+        print("pool restricted to the responsive units of each session")
     print("%s: %d units (%d dropped under %d spikes in a half)"
           % (args.a, A["n"], A["dropped"], MIN_SPIKES))
     print("%s: %d units (%d dropped)" % (args.b, B["n"], B["dropped"]))
@@ -135,8 +172,8 @@ def main():
     kern = bf.get_parameter_kernels(scores, labels, cond, param, add_one=1)
     prob = bf.apply_naive_bayes(kern, priors, pred, param, cond)
     P = prob[:, 1].reshape(n_units, n_units)
-    np.save(os.path.join(MDIR, "unitmatch_%s__%s_prob.npy"
-                         % (args.a, args.b)), P.astype(np.float32))
+    np.save(os.path.join(MDIR, "unitmatch%s_%s__%s_prob.npy"
+                         % (tag, args.a, args.b)), P.astype(np.float32))
 
     # cross-session block, A rows against B columns, mutual best over the
     # threshold -- the same rule our own matcher uses, so the two are
@@ -150,15 +187,21 @@ def main():
         if X[i, j] >= args.threshold and int(np.argmax(X[:, j])) == i:
             pairs.append((int(A["uid"][i]), int(B["uid"][j]), float(X[i, j])))
     um = pd.DataFrame(pairs, columns=["unit_a", "unit_b", "probability"])
-    path = os.path.join(MDIR, "unitmatch_%s__%s_matches.csv"
-                        % (args.a, args.b))
+    path = os.path.join(MDIR, "unitmatch%s_%s__%s_matches.csv"
+                        % (tag, args.a, args.b))
     um.sort_values("probability", ascending=False).to_csv(path, index=False)
     print("\nUnitMatch: %d mutual-best pairs at p >= %.2f"
           % (len(um), args.threshold))
     print("  wrote", path)
 
-    ours = pd.read_csv(os.path.join(MDIR, "%s__%s_matches.csv"
-                                    % (args.a, args.b)))
+    opath = os.path.join(MDIR, "%s__%s_matches.csv" % (args.a, args.b))
+    if not os.path.exists(opath):
+        # our own matcher has not been run on this pair; the UnitMatch
+        # result above still stands on its own
+        print("\n(no table from our matcher for this pair, so no "
+              "comparison)")
+        return
+    ours = pd.read_csv(opath)
     so = set(zip(ours.unit_a.astype(int), ours.unit_b.astype(int)))
     su = set(zip(um.unit_a.astype(int), um.unit_b.astype(int)))
     oa, ua = set(a for a, _b in so), set(a for a, _b in su)
