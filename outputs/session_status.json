@@ -83,6 +83,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 309,
       "live_merges": 72,
       "live_trials": 12,
@@ -125,6 +126,7 @@
       "sync_check": [],
       "catch": [],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,
@@ -159,6 +161,7 @@
       "sync_check": [],
       "catch": [],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,
@@ -233,6 +236,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,
@@ -315,6 +319,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 0,
       "live_merges": 0,
       "live_trials": 0,
@@ -403,6 +408,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 264,
       "live_merges": 31,
       "live_trials": 29,
@@ -503,6 +509,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "decisions_from": "20260915_084812_103710_concat",
       "live_verdicts": null,
       "live_merges": null,
@@ -634,6 +641,7 @@
       "snapshots": [
         "snapshot_2026-11-16_mid_review"
       ],
+      "modulation": null,
       "synced_parts": [
         {
           "session": "20260915_084812",
@@ -731,6 +739,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,
@@ -831,6 +840,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "decisions_from": "20260915_084812_103710_concat",
       "live_verdicts": null,
       "live_merges": null,
@@ -998,6 +1008,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 344,
       "live_merges": 25,
       "live_trials": 25,
@@ -1087,6 +1098,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 363,
       "live_merges": 42,
       "live_trials": 29,
@@ -1176,6 +1188,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 341,
       "live_merges": 44,
       "live_trials": 37,
@@ -1265,6 +1278,34 @@
         }
       ],
       "snapshots": [],
+      "modulation": {
+        "csv": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260922_144404.csv",
+        "run_at": "2026-12-08 23:10",
+        "n_units": 104,
+        "responsive": 81,
+        "state_only": 3,
+        "dropped": 20,
+        "pdfs": {
+          "responsive": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260922_144404_responsive.pdf",
+            "name": "modulation_20260922_144404_responsive.pdf",
+            "mb": 8.3,
+            "built": "2026-12-08 23:12"
+          },
+          "state_only": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260922_144404_state_only.pdf",
+            "name": "modulation_20260922_144404_state_only.pdf",
+            "mb": 0.2,
+            "built": "2026-12-08 23:12"
+          },
+          "dropped": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260922_144404_dropped.pdf",
+            "name": "modulation_20260922_144404_dropped.pdf",
+            "mb": 0.7,
+            "built": "2026-12-08 23:12"
+          }
+        }
+      },
       "live_verdicts": 266,
       "live_merges": 64,
       "live_trials": 16,
@@ -1355,6 +1396,34 @@
         }
       ],
       "snapshots": [],
+      "modulation": {
+        "csv": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260923_105129.csv",
+        "run_at": "2026-12-07 21:33",
+        "n_units": 138,
+        "responsive": 106,
+        "state_only": 5,
+        "dropped": 27,
+        "pdfs": {
+          "responsive": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260923_105129_responsive.pdf",
+            "name": "modulation_20260923_105129_responsive.pdf",
+            "mb": 11.8,
+            "built": "2026-12-07 21:34"
+          },
+          "state_only": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260923_105129_state_only.pdf",
+            "name": "modulation_20260923_105129_state_only.pdf",
+            "mb": 0.2,
+            "built": "2026-12-07 21:34"
+          },
+          "dropped": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260923_105129_dropped.pdf",
+            "name": "modulation_20260923_105129_dropped.pdf",
+            "mb": 1.0,
+            "built": "2026-12-07 21:35"
+          }
+        }
+      },
       "live_verdicts": 341,
       "live_merges": 48,
       "live_trials": 24,
@@ -1445,6 +1514,34 @@
         }
       ],
       "snapshots": [],
+      "modulation": {
+        "csv": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260924_121751.csv",
+        "run_at": "2026-12-09 11:33",
+        "n_units": 153,
+        "responsive": 126,
+        "state_only": 2,
+        "dropped": 25,
+        "pdfs": {
+          "responsive": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260924_121751_responsive.pdf",
+            "name": "modulation_20260924_121751_responsive.pdf",
+            "mb": 16.4,
+            "built": "2026-12-09 11:36"
+          },
+          "state_only": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260924_121751_state_only.pdf",
+            "name": "modulation_20260924_121751_state_only.pdf",
+            "mb": 0.2,
+            "built": "2026-12-09 11:36"
+          },
+          "dropped": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260924_121751_dropped.pdf",
+            "name": "modulation_20260924_121751_dropped.pdf",
+            "mb": 1.1,
+            "built": "2026-12-09 11:36"
+          }
+        }
+      },
       "live_verdicts": 403,
       "live_merges": 74,
       "live_trials": 30,
@@ -1533,6 +1630,28 @@
         }
       ],
       "snapshots": [],
+      "modulation": {
+        "csv": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260925_103539.csv",
+        "run_at": "2026-12-09 11:37",
+        "n_units": 132,
+        "responsive": 111,
+        "state_only": 0,
+        "dropped": 21,
+        "pdfs": {
+          "responsive": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260925_103539_responsive.pdf",
+            "name": "modulation_20260925_103539_responsive.pdf",
+            "mb": 14.7,
+            "built": "2026-12-09 11:40"
+          },
+          "dropped": {
+            "path": "D:\\Gil\\spike_sorting_agent\\outputs\\modulation_20260925_103539_dropped.pdf",
+            "name": "modulation_20260925_103539_dropped.pdf",
+            "mb": 0.9,
+            "built": "2026-12-09 11:40"
+          }
+        }
+      },
       "live_verdicts": 371,
       "live_merges": 61,
       "live_trials": 20,
@@ -1623,6 +1742,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 426,
       "live_merges": 86,
       "live_trials": 30,
@@ -1685,6 +1805,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 0,
       "live_merges": 0,
       "live_trials": 0,
@@ -1775,6 +1896,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": 411,
       "live_merges": 102,
       "live_trials": 67,
@@ -1848,6 +1970,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,
@@ -1902,6 +2025,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,
@@ -1956,6 +2080,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,
@@ -2010,6 +2135,7 @@
         }
       ],
       "snapshots": [],
+      "modulation": null,
       "live_verdicts": null,
       "live_merges": null,
       "live_trials": null,

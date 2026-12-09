@@ -32,6 +32,8 @@ OUTPUT
 import argparse
 import collections
 import csv
+import datetime
+import io
 import json
 import os
 import re
@@ -300,6 +302,8 @@ def scan():
                   snaps = sorted(d for d in os.listdir(vd)
                                  if d.startswith("snapshot_") and os.path.isdir(os.path.join(vd, d)))
               r["snapshots"] = snaps
+              r["modulation"] = (modulation_screen(sid)
+                                 if sub == "kilosort4" else None)
               out.append(r)
 
     # A joined session is synced through its halves, and each half's decisions are the
@@ -337,6 +341,56 @@ def scan():
             # of its own to check.
             parent.setdefault("sync_check", []).extend(r.get("sync_check") or [])
     return out
+
+
+def modulation_screen(sid):
+    """What the task-modulation screen produced for this session, if it ever ran.
+
+    `screen_task_modulation.py` writes outputs/modulation_<sid>.csv and a PDF per
+    group, and until now nothing recorded WHICH sessions had been screened -- so the
+    register could not point at the pages Gil actually reads when he picks the
+    neurons for an analysis. This reads that back off the files instead of keeping a
+    list by hand, so a re-screened session updates itself and a deleted PDF stops
+    being advertised.
+
+    The three groups are re-derived here with the screen's own rule rather than
+    trusted from a summary line: responsive = the unit has at least one window that
+    is both significant and deep enough; state_only = no such window but the in-trial
+    rate differs from the between-trial baseline; dropped = neither.
+    """
+    csv_path = os.path.join(ROOT, "outputs", "modulation_%s.csv" % sid)
+    if not os.path.exists(csv_path):
+        return None
+    mod, sig = {}, set()
+    with io.open(csv_path, encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            u = row.get("unit_id")
+            if u is None:
+                continue
+            if row.get("unit_modulated", "").strip().lower() in ("true", "1"):
+                mod[u] = True
+            else:
+                mod.setdefault(u, False)
+            if row.get("sig_base", "").strip().lower() in ("true", "1"):
+                sig.add(u)
+    resp = sorted(u for u, v in mod.items() if v)
+    state = sorted(u for u, v in mod.items() if not v and u in sig)
+    drop = sorted(u for u, v in mod.items() if not v and u not in sig)
+    r = {"csv": csv_path,
+         "run_at": datetime.datetime.fromtimestamp(
+             os.path.getmtime(csv_path)).strftime("%Y-%m-%d %H:%M"),
+         "n_units": len(mod),
+         "responsive": len(resp), "state_only": len(state), "dropped": len(drop),
+         "pdfs": {}}
+    for group in ("responsive", "state_only", "dropped"):
+        pdf = os.path.join(ROOT, "outputs", "modulation_%s_%s.pdf" % (sid, group))
+        if os.path.exists(pdf):
+            r["pdfs"][group] = {
+                "path": pdf, "name": os.path.basename(pdf),
+                "mb": round(os.path.getsize(pdf) / 1048576.0, 1),
+                "built": datetime.datetime.fromtimestamp(
+                    os.path.getmtime(pdf)).strftime("%Y-%m-%d %H:%M")}
+    return r
 
 
 def sync_check(ks, synced_dirs):

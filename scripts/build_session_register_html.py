@@ -12,6 +12,25 @@ the only way to change the page is to re-run the scan.
 Publish the result to the register artifact, keeping the same URL:
     Artifact publish, file_path outputs/session_register.html,
     url https://claude.ai/artifact/BXw9umwQGFsBuVwfbUPJzJ
+
+THE PDFs GO UP WITH IT
+----------------------
+Gil asked (2026-12-09) to reach three things per session from this page: the review
+tool, the responding neurons an analysis uses, and the good-but-not-responding ones
+it leaves out. The first is a claude.ai URL and looks after itself. The other two are
+PDFs on this machine, and a page served over https cannot open a file:// path -- so
+they are published AS FILES OF THIS ARTIFACT, under pdf/, and linked relatively:
+
+    publish_files  index.html                               outputs/session_register.html
+                   pdf/modulation_<sid>_responsive.pdf      outputs/...
+                   pdf/modulation_<sid>_state_only.pdf
+                   pdf/modulation_<sid>_dropped.pdf
+
+Limits are 32 MiB a file and 64 MiB a call, so send them in two or three calls; a
+publish keeps the files it does not list. **Re-screen a session and its PDFs change:
+publish the new ones or the page links to the old ones, silently.** Which sessions
+have been screened is not a list anybody keeps -- session_status_report.py reads it
+back off outputs/modulation_<sid>.csv and the PDFs beside it.
 """
 from __future__ import print_function
 
@@ -125,6 +144,12 @@ CSS = """
   .note p:last-child { margin-bottom: 0; }
   .note code, .path { font-family: var(--mono); font-size: 12.5px; color: var(--ink);
                       word-break: break-word; }
+  .muted { color: var(--ink-2); }
+  ul.pdfs { margin: 6px 0 2px; padding-left: 17px; list-style: none; }
+  ul.pdfs li { margin: 0 0 3px; position: relative; }
+  ul.pdfs li::before { content: "\2193"; position: absolute; left: -15px;
+                       color: var(--ink-2); font-size: 12px; }
+  ul.pdfs li.muted::before { content: "\2014"; }
   dl.states { margin: 0; display: grid; grid-template-columns: auto 1fr;
               gap: 7px 13px; align-items: baseline; }
   dl.states dd { margin: 0; color: var(--ink-2); font-size: 14px; }
@@ -138,6 +163,56 @@ def esc(s):
 def chip(text, cls):
     return '<span class="chip %s">%s</span>' % (cls, esc(text))
 
+
+# The three PDFs are published alongside this page, under pdf/, so the links are
+# relative and keep working whatever the artifact's URL is.
+PDF_DIR = "pdf"
+
+GROUPS = (
+    ("responsive", "responding neurons",
+     "the good units that answer the task &mdash; the ones an analysis uses"),
+    ("state_only", "state-only neurons",
+     "no response to any event, but the in-trial rate differs from between trials"),
+    ("dropped", "rejected neurons",
+     "good units that do not respond &mdash; left out of the analysis"),
+)
+
+
+def modulation_block(r):
+    """The task-modulation screen's three lists, as links Gil can press.
+
+    Gil asked (2026-12-09) to be able to open, per session, the review tool, the
+    responding neurons he analyses, and the good-but-not-responding ones he does
+    not. The first was already here; these are the other two, plus the state-only
+    middle group, which is neither analysed nor quite rejected and so is named
+    rather than folded into one of the others.
+    """
+    m = r.get("modulation")
+    if not m:
+        if r.get("ks_folder") == "kilosort4" and r.get("z_verdicts"):
+            return ('<li class="muted">Task-modulation screen: <b>not run</b> for '
+                    'this session &mdash; no responding-neuron list exists yet.</li>')
+        return ""
+    out = ['<li>Task-modulation screen, run %s: <b>%d responding</b>, %d state-only, '
+           '<b>%d rejected</b>, of %d good units.'
+           % (esc(m["run_at"]), m["responsive"], m["state_only"], m["dropped"],
+              m["n_units"])]
+    links = []
+    for key, label, why in GROUPS:
+        f = (m.get("pdfs") or {}).get(key)
+        n = m.get(key, 0)
+        if not f:
+            if n:
+                links.append('<li class="muted">%s (%d) &mdash; no PDF built</li>'
+                             % (label, n))
+            continue
+        links.append('<li><a href="%s/%s" target="_blank" rel="noopener">%s (%d)'
+                     '</a> <span class="muted">&mdash; %s, %.1f MB</span></li>'
+                     % (PDF_DIR, esc(f["name"]), label, n, why, f["mb"]))
+    if links:
+        out.append('<ul class="pdfs">%s</ul>' % "".join(links))
+    out.append('</li>')
+    return "".join(out)
 
 def synced_cell(r):
     if r["bpod_synced"]:
@@ -333,8 +408,10 @@ def detail_html(r):
         bits.append('<li>Its decisions are <span class="path">%s</span>’s: one review '
                     'and one unit space for the day.</li>' % esc(r["decisions_from"]))
     if r["artifact"]:
-        bits.append('<li>Review page: <a href="%s">unit review tool</a></li>'
-                    % esc(r["artifact"]))
+        bits.append('<li>Review page: <a href="%s" target="_blank" rel="noopener">'
+                    'unit review tool</a> &mdash; opens with the verdicts already '
+                    'in it</li>' % esc(r["artifact"]))
+    bits.append(modulation_block(r))
     for name, url in (r["tools"] or []):
         bits.append('<li>%s: <a href="%s">%s</a></li>' % (esc(name), esc(url), esc(url)))
     if r["bpod_synced"]:

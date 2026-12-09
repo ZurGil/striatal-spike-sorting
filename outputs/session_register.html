@@ -90,6 +90,12 @@
   .note p:last-child { margin-bottom: 0; }
   .note code, .path { font-family: var(--mono); font-size: 12.5px; color: var(--ink);
                       word-break: break-word; }
+  .muted { color: var(--ink-2); }
+  ul.pdfs { margin: 6px 0 2px; padding-left: 17px; list-style: none; }
+  ul.pdfs li { margin: 0 0 3px; position: relative; }
+  ul.pdfs li::before { content: "93"; position: absolute; left: -15px;
+                       color: var(--ink-2); font-size: 12px; }
+  ul.pdfs li.muted::before { content: "4"; }
   dl.states { margin: 0; display: grid; grid-template-columns: auto 1fr;
               gap: 7px 13px; align-items: baseline; }
   dl.states dd { margin: 0; color: var(--ink-2); font-size: 14px; }
@@ -152,6 +158,7 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 309 of 474 units carry a verdict, all of them on Z; the other 165 were left on their automatic label</li>
 <li>On Z: 309 unit verdicts (good 160, mua 144, noise 5), 72 merge verdicts (merge 62, separate 7, unsure 3), 12 trial selections.</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -160,6 +167,7 @@
 <p class="meta">Popper &middot; 465 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; no verdicts anywhere</li>
+
 </ul>
 </div>
 <div class="detail">
@@ -167,6 +175,7 @@
 <p class="meta">Popper &middot; 503 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; no verdicts anywhere</li>
+
 </ul>
 </div>
 <div class="detail">
@@ -174,6 +183,7 @@
 <p class="meta">Shamir &middot; 155 units &middot; Kilosort 9.2 / 7.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; no verdicts anywhere</li>
+
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -182,7 +192,8 @@
 <p class="meta">Shamir &middot; 466 units &middot; Kilosort 9.2 / 7.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; the page is open and empty</li>
-<li>Review page: <a href="https://claude.ai/artifact/1WbhVoKjkHcovYVGujoV4E">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/1WbhVoKjkHcovYVGujoV4E" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -192,7 +203,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 264 of 454 units carry a verdict, all of them on Z; the other 190 were left on their automatic label</li>
 <li>On Z: 264 unit verdicts (good 137, mua 127), 31 merge verdicts (merge 29, separate 2), 29 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/JgJrGazBZmQ6KtjsRGhsn8">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/JgJrGazBZmQ6KtjsRGhsn8" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -203,7 +215,8 @@
 <li><b>HALF OF A JOIN</b> &mdash; this recording&#x27;s units and verdicts are 20260915_084812_103710_concat&#x27;s, applied to the joint sort restricted to this half (kilosort4_from_concat) and synced against this recording&#x27;s own Bpod file</li>
 <li>On Z: 322 unit verdicts (good 161, mua 159, noise 2), 33 merge verdicts (merge 31, separate 2), 26 trial selections.</li>
 <li>Its decisions are <span class="path">20260915_084812_103710_concat</span>’s: one review and one unit space for the day.</li>
-<li>Review page: <a href="https://claude.ai/artifact/9wCjhAQncHPDuSYijKwgMb">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/9wCjhAQncHPDuSYijKwgMb" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced_from_concat</span></li>
 </ul>
 </div>
@@ -213,7 +226,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 322 of 465 units carry a verdict, all of them on Z; the other 143 were left on their automatic label</li>
 <li>On Z: 322 unit verdicts (good 161, mua 159, noise 2), 33 merge verdicts (merge 31, separate 2), 26 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/9wCjhAQncHPDuSYijKwgMb">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/9wCjhAQncHPDuSYijKwgMb" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Mid-review snapshots on Z: <span class="path">snapshot_2026-11-16_mid_review</span></li>
 </ul>
 <div class="note"><p>JOINED SESSION -- 2026-09-15 was recorded as 2 separate files and sorted ONCE. This is the sort of record for that day; neither part is sorted on its own.</p></div>
@@ -231,6 +245,7 @@
 <p class="meta">Shamir &middot; 447 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>SUPERSEDED</b> &mdash; part of 20260915_084812_103710_concat, which is the sort of record for this day. Not for review, and its unit ids do not correspond to the joint sort&#x27;s.</li>
+
 </ul>
 </div>
 <div class="detail">
@@ -240,7 +255,8 @@
 <li><b>HALF OF A JOIN</b> &mdash; this recording&#x27;s units and verdicts are 20260915_084812_103710_concat&#x27;s, applied to the joint sort restricted to this half (kilosort4_from_concat) and synced against this recording&#x27;s own Bpod file</li>
 <li>On Z: 322 unit verdicts (good 161, mua 159, noise 2), 33 merge verdicts (merge 31, separate 2), 26 trial selections.</li>
 <li>Its decisions are <span class="path">20260915_084812_103710_concat</span>’s: one review and one unit space for the day.</li>
-<li>Review page: <a href="https://claude.ai/artifact/9wCjhAQncHPDuSYijKwgMb">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/9wCjhAQncHPDuSYijKwgMb" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced_from_concat</span></li>
 </ul>
 </div>
@@ -250,7 +266,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 344 of 472 units carry a verdict, all of them on Z; the other 128 were left on their automatic label</li>
 <li>On Z: 344 unit verdicts (good 137, mua 180, noise 27), 25 merge verdicts (merge 23, separate 2), 25 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/FS2ySxRCF6ecGRduMmA2Ap">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/FS2ySxRCF6ecGRduMmA2Ap" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Merge Adjudicator: <a href="https://claude.ai/artifact/DLDrEjL5Sn74TvBuMnmdcW">https://claude.ai/artifact/DLDrEjL5Sn74TvBuMnmdcW</a></li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced, synced_20261002, synced_20261015, synced_20261021_superseded_20261116, synced_NEWFIX</span></li>
 <li><b>5 sync directories exist</b>, and nothing in their names says which is current. Settle that before anything downstream reads one.</li>
@@ -262,7 +279,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 363 of 508 units carry a verdict, all of them on Z; the other 145 were left on their automatic label</li>
 <li>On Z: 363 unit verdicts (good 155, mua 208), 42 merge verdicts (merge 30, separate 11, unsure 1), 29 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/LxJPCJ8UpRz1LsqhcRji3Y">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/LxJPCJ8UpRz1LsqhcRji3Y" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -272,7 +290,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 341 of 481 units carry a verdict, all of them on Z; the other 140 were left on their automatic label</li>
 <li>On Z: 341 unit verdicts (good 148, mua 193), 44 merge verdicts (merge 39, separate 3, unsure 2), 37 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/AuWU4jP4vWn3tELjDBcWfN">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/AuWU4jP4vWn3tELjDBcWfN" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -282,7 +301,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 266 of 478 units carry a verdict, all of them on Z; the other 212 were left on their automatic label</li>
 <li>On Z: 266 unit verdicts (good 140, mua 126), 64 merge verdicts (merge 61, separate 2, unsure 1), 16 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/CHDv3SjMPCoezGbu2Q7nzW">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/CHDv3SjMPCoezGbu2Q7nzW" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li>Task-modulation screen, run 2026-12-08 23:10: <b>81 responding</b>, 3 state-only, <b>20 rejected</b>, of 104 good units.<ul class="pdfs"><li><a href="pdf/modulation_20260922_144404_responsive.pdf" target="_blank" rel="noopener">responding neurons (81)</a> <span class="muted">&mdash; the good units that answer the task &mdash; the ones an analysis uses, 8.3 MB</span></li><li><a href="pdf/modulation_20260922_144404_state_only.pdf" target="_blank" rel="noopener">state-only neurons (3)</a> <span class="muted">&mdash; no response to any event, but the in-trial rate differs from between trials, 0.2 MB</span></li><li><a href="pdf/modulation_20260922_144404_dropped.pdf" target="_blank" rel="noopener">rejected neurons (20)</a> <span class="muted">&mdash; good units that do not respond &mdash; left out of the analysis, 0.7 MB</span></li></ul></li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -292,7 +312,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 341 of 503 units carry a verdict, all of them on Z; the other 162 were left on their automatic label</li>
 <li>On Z: 341 unit verdicts (good 175, mua 152, noise 14), 48 merge verdicts (merge 42, separate 4, unsure 2), 24 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/563NiJTGm4V51f4ZxwRAEb">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/563NiJTGm4V51f4ZxwRAEb" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li>Task-modulation screen, run 2026-12-07 21:33: <b>106 responding</b>, 5 state-only, <b>27 rejected</b>, of 138 good units.<ul class="pdfs"><li><a href="pdf/modulation_20260923_105129_responsive.pdf" target="_blank" rel="noopener">responding neurons (106)</a> <span class="muted">&mdash; the good units that answer the task &mdash; the ones an analysis uses, 11.8 MB</span></li><li><a href="pdf/modulation_20260923_105129_state_only.pdf" target="_blank" rel="noopener">state-only neurons (5)</a> <span class="muted">&mdash; no response to any event, but the in-trial rate differs from between trials, 0.2 MB</span></li><li><a href="pdf/modulation_20260923_105129_dropped.pdf" target="_blank" rel="noopener">rejected neurons (27)</a> <span class="muted">&mdash; good units that do not respond &mdash; left out of the analysis, 1.0 MB</span></li></ul></li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -302,7 +323,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 403 of 543 units carry a verdict, all of them on Z; the other 140 were left on their automatic label</li>
 <li>On Z: 403 unit verdicts (good 204, mua 180, noise 19), 74 merge verdicts (merge 63, separate 7, unsure 4), 30 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/Qczrgr3CB5Un86bFdZuV5R">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/Qczrgr3CB5Un86bFdZuV5R" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li>Task-modulation screen, run 2026-12-09 11:33: <b>126 responding</b>, 2 state-only, <b>25 rejected</b>, of 153 good units.<ul class="pdfs"><li><a href="pdf/modulation_20260924_121751_responsive.pdf" target="_blank" rel="noopener">responding neurons (126)</a> <span class="muted">&mdash; the good units that answer the task &mdash; the ones an analysis uses, 16.4 MB</span></li><li><a href="pdf/modulation_20260924_121751_state_only.pdf" target="_blank" rel="noopener">state-only neurons (2)</a> <span class="muted">&mdash; no response to any event, but the in-trial rate differs from between trials, 0.2 MB</span></li><li><a href="pdf/modulation_20260924_121751_dropped.pdf" target="_blank" rel="noopener">rejected neurons (25)</a> <span class="muted">&mdash; good units that do not respond &mdash; left out of the analysis, 1.1 MB</span></li></ul></li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -312,7 +334,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 371 of 543 units carry a verdict, all of them on Z; the other 172 were left on their automatic label</li>
 <li>On Z: 371 unit verdicts (good 177, mua 178, noise 16), 61 merge verdicts (merge 61), 20 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/92TL4UrUA8aLebcDnXyCzw">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/92TL4UrUA8aLebcDnXyCzw" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li>Task-modulation screen, run 2026-12-09 11:37: <b>111 responding</b>, 0 state-only, <b>21 rejected</b>, of 132 good units.<ul class="pdfs"><li><a href="pdf/modulation_20260925_103539_responsive.pdf" target="_blank" rel="noopener">responding neurons (111)</a> <span class="muted">&mdash; the good units that answer the task &mdash; the ones an analysis uses, 14.7 MB</span></li><li><a href="pdf/modulation_20260925_103539_dropped.pdf" target="_blank" rel="noopener">rejected neurons (21)</a> <span class="muted">&mdash; good units that do not respond &mdash; left out of the analysis, 0.9 MB</span></li></ul></li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -322,7 +345,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 426 of 613 units carry a verdict, all of them on Z; the other 187 were left on their automatic label</li>
 <li>On Z: 426 unit verdicts (good 221, mua 182, noise 23), 86 merge verdicts (merge 76, separate 6, unsure 4), 30 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/Ybre8gR2rqsM57zSqkpDEU">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/Ybre8gR2rqsM57zSqkpDEU" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -331,7 +355,8 @@
 <p class="meta">Shamir &middot; 611 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; the page is open and empty</li>
-<li>Review page: <a href="https://claude.ai/artifact/4pPhBpgEcjnHZZaSRrutct">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/4pPhBpgEcjnHZZaSRrutct" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+
 </ul>
 </div>
 <div class="detail">
@@ -340,7 +365,8 @@
 <ul>
 <li><b>SAVED, REVIEW CLOSED</b> &mdash; Gil called this review finished: 411 of 594 units carry a verdict, all of them on Z; the other 183 were left on their automatic label</li>
 <li>On Z: 411 unit verdicts (good 258, mua 135, noise 18), 102 merge verdicts (merge 96, separate 2, unsure 4), 67 trial selections.</li>
-<li>Review page: <a href="https://claude.ai/artifact/LJDk69kkBPHfQBDDm9BbLa">unit review tool</a></li>
+<li>Review page: <a href="https://claude.ai/artifact/LJDk69kkBPHfQBDDm9BbLa" target="_blank" rel="noopener">unit review tool</a> &mdash; opens with the verdicts already in it</li>
+<li class="muted">Task-modulation screen: <b>not run</b> for this session &mdash; no responding-neuron list exists yet.</li>
 <li>Bpod sync: <b>done</b> &mdash; <span class="path">synced</span></li>
 </ul>
 </div>
@@ -349,6 +375,7 @@
 <p class="meta">Begin &middot; 73 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; no verdicts anywhere</li>
+
 </ul>
 </div>
 <div class="detail">
@@ -356,6 +383,7 @@
 <p class="meta">Begin &middot; 95 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; no verdicts anywhere</li>
+
 </ul>
 </div>
 <div class="detail">
@@ -363,6 +391,7 @@
 <p class="meta">Begin &middot; 94 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; no verdicts anywhere</li>
+
 </ul>
 </div>
 <div class="detail">
@@ -370,6 +399,7 @@
 <p class="meta">Begin &middot; 14 units &middot; Kilosort 9.0 / 8.0 &middot; sort folder <span class="path">kilosort4</span></p>
 <ul>
 <li><b>NOT REVIEWED</b> &mdash; no verdicts anywhere</li>
+
 </ul>
 </div>
 <h2>Keeping this current</h2>
