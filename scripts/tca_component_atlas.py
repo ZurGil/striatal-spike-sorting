@@ -15,6 +15,7 @@ reads from the saved tables only; nothing is refitted and nothing is new.
 import argparse
 import os
 import sys
+import textwrap
 
 import numpy as np
 import pandas as pd
@@ -27,7 +28,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "outputs")
 
-from tca_trial_structure import partial_spearman                 # noqa: E402
+from tca_trial_structure import ALIGN, partial_spearman          # noqa: E402
+
+# what the reader has to be told about each real-time window, since every one
+# of them is blind to part of the trial and a missing response in a window
+# that never contained it is not a result
+NOTE = {
+    "abs": "THIS WINDOW: it begins 0.5 s before the side port, so the centre "
+           "poke, the sound and the run happened earlier and are not in this "
+           "fit at all.",
+    "approach": "THIS WINDOW: it ends at the side poke, so nothing from the "
+                "wait, and nothing from after the rat leaves, is in this fit "
+                "at all.",
+    "leave": "THIS WINDOW: aligned to LEAVING, with the bins before each "
+             "trial's own side poke masked. A population counting down to "
+             "the decision is sharp here and smeared when the same spikes "
+             "are aligned to arrival instead; one clocked from arrival is "
+             "the other way round.",
+}
 
 ORDER = ["pre", "poke", "cue", "move", "wait", "post"]
 NICE = {"pre": "before\ncentre poke", "poke": "centre\npoke", "cue": "sound",
@@ -60,7 +78,8 @@ def name_it(dens):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("session_id")
-    ap.add_argument("--align", choices=["warp", "abs"], default="warp")
+    ap.add_argument("--align", choices=["warp"] + sorted(ALIGN),
+                    default="warp")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
     sid = args.session_id + (("_" + args.tag) if args.tag else "")
@@ -90,7 +109,9 @@ def main():
     fig = plt.figure(figsize=(16.5, 3.1 + 2.5 * rows))
     fig.suptitle("%s  -  ALL %d COMPONENTS: where each one lives in the trial"
                  "  (%s alignment)"
-                 % (sid, R, "stretched-time" if al == "warp" else "real-time"),
+                 % (sid, R, "stretched-time" if al == "warp" else
+                    "real time, aligned to the %s"
+                    % ALIGN[al]["anchor"].replace("_", " ")),
                  fontsize=14, y=0.985)
 
     head = (
@@ -106,12 +127,15 @@ def main():
         "waiting time once the clock is removed. A component can be a "
         "perfectly real response and still have nothing to do with how long "
         "the rat waited.")
+    if al != "warp":
+        head += chr(10) + textwrap.fill(NOTE[al], 146)
     fig.text(0.04, 0.962, head, fontsize=10.5, va="top", color="#111")
 
     # the header is a fixed number of LINES, so its height in figure
     # fractions grows as the page gets shorter -- a 4-row page and a
     # 2-row page cannot share a hard-coded top edge
-    top = 1.0 - 5.6 * (10.5 * 1.35 / 72.0) / fig.get_figheight()
+    top = (1.0 - (head.count(chr(10)) + 2.6) * (10.5 * 1.35 / 72.0)
+           / fig.get_figheight())
     ph = (top - 0.05) / rows
     for r in range(R):
         i, j = divmod(r, ncol)
@@ -132,19 +156,16 @@ def main():
             ax.set_xticklabels([NICE[n] for n in names], fontsize=6.5)
             ax.set_xlim(-0.5, nbin - 0.5)
         else:
-            tx = tf.t_from_side_poke.to_numpy()
-            lab = "peaks %.1f s from the side poke" % tx[int(np.argmax(
-                T[:, r]))]
+            tx = tf[ALIGN[al]["col"]].to_numpy()
+            lab = "peaks %.1f %s" % (tx[int(np.argmax(T[:, r]))],
+                                     ALIGN[al]["nice"])
             ax.set_xticks(np.linspace(0, nbin - 1, 5))
             ax.set_xticklabels(["%.0f" % v for v in
                                 np.linspace(tx[0], tx[-1], 5)], fontsize=7)
             ax.axvline(int(np.argmin(np.abs(tx))), color="#333", lw=1.0)
             ax.set_xlim(-0.5, nbin - 0.5)
-            ax.set_xlabel("seconds from the side poke (vertical line).  "
-                          "NOTE: this window BEGINS 0.5 s before the port, "
-                          "so the centre poke, the" + chr(10) + "sound and "
-                          "the run happened earlier and are not in this fit "
-                          "at all.", fontsize=7.5)
+            ax.set_xlabel("seconds %s (vertical line at 0)"
+                          % ALIGN[al]["nice"][2:], fontsize=8)
         ax.set_ylim(0, T.max() * 1.05)
         ax.set_yticks([])
         pw, pp = partial_spearman(wait, S[:, r], tri)

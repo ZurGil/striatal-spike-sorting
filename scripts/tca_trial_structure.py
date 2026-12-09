@@ -42,8 +42,38 @@ are fitted and compared.
                  a function of waiting time, so the fit is pulled towards the
                  long trials. Masking can only DILUTE a real dependence.
 
+  --align approach
+                 Real seconds around the CENTRE POKE, ending at that trial's
+                 own side poke. No warping is needed here at all: at the
+                 median the three epochs before the port last 0.30 s, a
+                 fixed 0.362 s and 0.39 s, so a rectangle in real time
+                 already fits them. This is the half of the trial that
+                 warping never had to touch, and squeezing it was a cost
+                 paid for nothing.
+  --align leave  Real seconds around LEAVING, with the bins before that
+                 trial's own side poke masked. The necessary companion to
+                 `abs`: a population counting down to the decision is sharp
+                 here and smeared under `abs`, one clocked from arrival is
+                 the reverse. That is a question about ALIGNMENT, and no
+                 amount of warping can answer it.
+
 A component whose trial weights track waiting time under both alignments is
 believable. One that appears only under `warp` is the alignment talking.
+
+DRIFT, AND WHY IT IS DIVIDED OUT RATHER THAN SUBTRACTED
+
+Units fade and grow over a session, and the first fits of this session spent
+a third of their components separating cells that fade from cells that grow
+-- at rank 4, two of the four were the same wait plateau with drift -0.92 and
++0.88. Regressing the session clock out of the trial weights AFTERWARDS does
+not help with that: by then the components have already been built around it.
+`--detrend` removes it BEFORE the fit. It cannot be subtracted -- the tensor
+and the fit are both non-negative -- so what is divided out is each unit's
+slow change in LEVEL: its mean height per trial, smoothed over --detrend_win
+trials, relative to its own median. The shape inside a trial is untouched.
+The cost is real and is not hidden: waiting time itself drifts here, so the
+slow part of any wait effect goes out with the electrode. The detrended fit
+and the partial correlation are two views of one confound, not a fix.
 
 PREPROCESSING, ALL OF IT
 
@@ -121,6 +151,22 @@ SEGS = [
     dict(label="post",  a=("leaving", 0.0),      b=("leaving", 0.5),     n=10),
 ]
 CHAIN = ["centre_poke", "cue_start", "cue_end", "side_poke", "leaving"]
+
+# The real-time alignments. Each is a window in SECONDS around one event.
+# `valid` is the part of that window the trial actually covers -- outside it
+# the entries are MISSING, not zero, exactly as the post-leaving bins already
+# were. Nothing here is stretched.
+ALIGN = {
+    "abs":      dict(anchor="side_poke", lo=-0.5, hi=8.0,
+                     col="t_from_side_poke", nice="s from the side poke",
+                     valid=(None, ("leaving", 0.0))),
+    "approach": dict(anchor="centre_poke", lo=-0.5, hi=1.5,
+                     col="t_from_centre_poke", nice="s from the centre poke",
+                     valid=(None, ("side_poke", 0.0))),
+    "leave":    dict(anchor="leaving", lo=-8.0, hi=0.5,
+                     col="t_from_leaving", nice="s from leaving the port",
+                     valid=(("side_poke", 0.0), None)),
+}
 
 
 # ----------------------------------------------------------------- the fit
@@ -289,6 +335,52 @@ def warp_times(anchors, t):
     return np.concatenate(out), bounds
 
 
+def window(args):
+    """The real-time window for this alignment: (from, to) in seconds.
+
+    The per-alignment defaults live in ALIGN; --abs_from / --abs_to override
+    them when given, so an old invocation that spelled the wait window out
+    still means exactly what it meant before.
+    """
+    cfg = ALIGN[args.align]
+    lo = cfg["lo"] if args.abs_from is None else args.abs_from
+    hi = cfg["hi"] if args.abs_to is None else args.abs_to
+    return lo, hi
+
+
+def detrend_gain(X, M, win):
+    """Each unit's slow change in LEVEL across the session, as a gain to divide.
+
+    Not a subtraction: the tensor is non-negative and so is the fit. For each
+    unit, its mean height on each trial is smoothed across trials with a
+    Gaussian of `win` trials (missing trials skipped, not treated as zero),
+    and the result is expressed relative to that unit's own median level.
+    Dividing by it leaves the shape within a trial untouched and takes out
+    only how big the unit is that far into the session.
+    """
+    nU, _nB, nK = X.shape
+    g = np.ones((nU, nK))
+    for i in range(nU):
+        lv = np.full(nK, np.nan)
+        for k in range(nK):
+            col = M[i][:, k]
+            if col.any():
+                lv[k] = X[i][col, k].mean()
+        ok = np.isfinite(lv)
+        if ok.sum() < 10:
+            continue
+        # normalised convolution: smooth the values and the mask together, so
+        # a trial the unit was absent for neither contributes nor leaves a dip
+        num = gaussian_filter1d(np.where(ok, lv, 0.0), win, mode="nearest")
+        den = gaussian_filter1d(ok.astype(float), win, mode="nearest")
+        sm = num / np.maximum(den, 1e-12)
+        med = np.median(sm[ok])
+        if med <= 0:
+            continue
+        g[i] = np.clip(sm / med, 0.2, 5.0)
+    return g
+
+
 def build_tensor(sp, unit_ids, tid, anchors, keep, used, args):
     """(neurons, time, trials) of sqrt rate, plus the observed-entry mask."""
     tpos = {int(t): i for i, t in enumerate(tid)}
@@ -300,8 +392,10 @@ def build_tensor(sp, unit_ids, tid, anchors, keep, used, args):
         nB = sum(s["n"] for s in SEGS)
         taxis = None
     else:
-        nB = int(round((args.abs_to - args.abs_from) / args.abs_bin))
-        taxis = args.abs_from + (np.arange(nB) + 0.5) * args.abs_bin
+        cfg = ALIGN[args.align]
+        w0, w1 = window(args)
+        nB = int(round((w1 - w0) / args.abs_bin))
+        taxis = w0 + (np.arange(nB) + 0.5) * args.abs_bin
 
     X = np.zeros((nU, nB, nK))
     M = np.ones((nU, nB, nK), dtype=bool)
@@ -312,11 +406,14 @@ def build_tensor(sp, unit_ids, tid, anchors, keep, used, args):
             samp, bounds = warp_times(anchors, t)
             lo, hi = samp[0], samp[-1]
         else:
-            samp = anchors["side_poke"][t] + taxis
+            samp = anchors[cfg["anchor"]][t] + taxis
             lo, hi = samp[0], samp[-1]
-            # after this trial's leaving there is no trial left to measure
-            M[:, taxis > (anchors["leaving"][t]
-                          - anchors["side_poke"][t]), k] = False
+            # outside this trial's own interval there is no trial to measure
+            a0, a1 = cfg["valid"]
+            if a0 is not None:
+                M[:, samp < anchors[a0[0]][t] + a0[1], k] = False
+            if a1 is not None:
+                M[:, samp > anchors[a1[0]][t] + a1[1], k] = False
         pad = 5.0 * args.smooth
         edges = np.arange(lo - pad, hi + pad + FINE, FINE)
         ctr = edges[:-1] + FINE / 2.0
@@ -328,6 +425,15 @@ def build_tensor(sp, unit_ids, tid, anchors, keep, used, args):
             if not keep[row, i]:
                 M[i, :, k] = False        # the curator marked it absent here
     X = np.sqrt(np.maximum(X, 0.0))
+    if args.detrend:
+        g = detrend_gain(X, M, args.detrend_win)
+        swing = np.array([g[i].max() / max(g[i].min(), 1e-12)
+                          for i in range(nU)])
+        print("   detrended: each unit divided by its own slow level "
+              "(sigma %d trials).  the level swings by a factor of %.2f "
+              "for the median unit, %.2f for the worst"
+              % (args.detrend_win, np.median(swing), swing.max()))
+        X = X / g[:, None, :]
     # one scalar per neuron: no centring, nothing per-bin
     rms = np.array([np.sqrt(np.mean(X[i][M[i]] ** 2)) if M[i].any() else 1.0
                     for i in range(nU)])
@@ -407,7 +513,7 @@ def draw(F, lam, diag, unit_ids, used, wait, cls, bounds, taxis, args, sid):
             ax.plot(taxis, Tf[:, r], color="#1f78b4")
             ax.axvline(0, color="#bbb", lw=0.8)
             if r == nshow - 1:
-                ax.set_xlabel("s from side poke")
+                ax.set_xlabel(ALIGN[args.align]["nice"])
         ax.axhline(0, color="#ddd", lw=0.6)
         if r == 0:
             ax.set_title("time course", fontsize=9)
@@ -450,9 +556,11 @@ def draw(F, lam, diag, unit_ids, used, wait, cls, bounds, taxis, args, sid):
             ax.set_xlabel("waiting time (s)")
 
     fig.suptitle("%s   TCA, align=%s   %d units x %d bins x %d trials   "
-                 "rank %d, fit %.3f   sqrt rate, per-neuron RMS, no centring"
+                 "rank %d, fit %.3f   sqrt rate, per-neuron RMS, no centring%s"
                  % (sid, args.align, len(unit_ids), F[1].shape[0], len(used),
-                    R, diag["chosen_fit"]), fontsize=10)
+                    R, diag["chosen_fit"],
+                    ", drift divided out before the fit" if args.detrend
+                    else ""), fontsize=10)
     return fig
 
 
@@ -520,12 +628,21 @@ def main():
     ap.add_argument("--csv", default="")
     ap.add_argument("--label", default="good")
     ap.add_argument("--base_from", type=float, default=-2.0)
-    ap.add_argument("--align", choices=["warp", "abs"], default="warp")
+    ap.add_argument("--align", choices=["warp"] + sorted(ALIGN),
+                    default="warp")
     ap.add_argument("--smooth", type=float, default=0.100)
     ap.add_argument("--min_wait", type=float, default=0.5,
                     help="a 40-bin warp of a 0.1 s wait is not a measurement")
-    ap.add_argument("--abs_from", type=float, default=-0.5)
-    ap.add_argument("--abs_to", type=float, default=8.0)
+    ap.add_argument("--abs_from", type=float, default=None,
+                    help="override the window start; the default is the one "
+                         "that belongs to --align")
+    ap.add_argument("--abs_to", type=float, default=None,
+                    help="override the window end")
+    ap.add_argument("--detrend", action="store_true",
+                    help="divide out each unit's slow change in level BEFORE "
+                         "fitting, so components are not spent on drift")
+    ap.add_argument("--detrend_win", type=float, default=25.0,
+                    help="sigma of that smoothing, in trials")
     ap.add_argument("--abs_bin", type=float, default=0.050)
     ap.add_argument("--rmax", type=int, default=8)
     ap.add_argument("--rank", type=int, default=0, help="0 = choose by CV")
@@ -619,7 +736,7 @@ def main():
         tf.insert(1, "bin_in_segment",
                   sum((list(range(s["n"])) for s in SEGS), []))
     else:
-        tf.insert(0, "t_from_side_poke", taxis)
+        tf.insert(0, ALIGN[args.align]["col"], taxis)
     tf.to_csv(os.path.join(OUT, "tca_%s_%s_time.csv" % (sid, args.align)),
               index=False)
     pd.DataFrame(dict(trial_id=used, wait=wait,
@@ -627,11 +744,20 @@ def main():
                       **{"s%d" % (r + 1): F[2][:, r] for r in range(R)})
                  ).to_csv(os.path.join(OUT, "tca_%s_%s_trials.csv"
                                        % (sid, args.align)), index=False)
-    pd.DataFrame(diag if "chosen_fit" not in diag else
-                 {k: v for k, v in diag.items() if k != "chosen_fit"}
-                 ).to_csv(os.path.join(OUT, "tca_%s_%s_rank.csv"
-                                       % (sid, args.align)), index=False)
-    print("wrote the neuron, trial and rank tables beside it")
+    # the factors are unit-norm, so without these the components cannot be
+    # put back on the same scale as each other or as the data
+    pd.DataFrame(dict(component=np.arange(1, R + 1), magnitude=lam)).to_csv(
+        os.path.join(OUT, "tca_%s_%s_lambda.csv" % (sid, args.align)),
+        index=False)
+    rk = {k: v for k, v in diag.items() if k != "chosen_fit"}
+    if not rk["R"]:
+        # --rank short-circuits the sweep; an empty table used to be written,
+        # which read as "the sweep found nothing" rather than "none was run"
+        rk = {"R": [R], "fit": [diag["chosen_fit"]], "cv": [np.nan],
+              "cv_sd": [np.nan], "sim": [sim]}
+    pd.DataFrame(rk).to_csv(os.path.join(OUT, "tca_%s_%s_rank.csv"
+                                         % (sid, args.align)), index=False)
+    print("wrote the neuron, trial, magnitude and rank tables beside it")
 
 
 if __name__ == "__main__":

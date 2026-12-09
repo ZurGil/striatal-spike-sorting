@@ -36,7 +36,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "outputs")
 
-from tca_trial_structure import SEGS, prepare, partial_spearman   # noqa: E402
+from tca_trial_structure import (ALIGN, SEGS, prepare,           # noqa: E402
+                                 partial_spearman)
 
 COL = {"rewarded": "#6a3d9a", "catch-correct": "#1f78b4", "error": "#e31a1c"}
 # What the three outcome labels actually mean for THESE trials. Every trial on
@@ -98,13 +99,16 @@ def main():
     ap.add_argument("--csv", default="")
     ap.add_argument("--label", default="good")
     ap.add_argument("--base_from", type=float, default=-2.0)
-    ap.add_argument("--align", choices=["warp", "abs"], default="warp")
+    ap.add_argument("--align", choices=["warp"] + sorted(ALIGN),
+                    default="warp")
     ap.add_argument("--tag", default="")
     ap.add_argument("--smooth", type=float, default=0.100)
     ap.add_argument("--min_wait", type=float, default=0.5)
-    ap.add_argument("--abs_from", type=float, default=-0.5)
-    ap.add_argument("--abs_to", type=float, default=8.0)
+    ap.add_argument("--abs_from", type=float, default=None)
+    ap.add_argument("--abs_to", type=float, default=None)
     ap.add_argument("--abs_bin", type=float, default=0.050)
+    ap.add_argument("--detrend", action="store_true")
+    ap.add_argument("--detrend_win", type=float, default=25.0)
     ap.add_argument("--ignore_selection", action="store_true")
     ap.add_argument("--comp", type=int, required=True,
                     help="which component to explain, 1-based")
@@ -193,14 +197,12 @@ def main():
                       "at the same width", fontsize=9)
     else:
         ax.set_xticks(np.linspace(0, nbin - 1, 7))
+        tx = tf[ALIGN[al]["col"]].to_numpy()
         ax.set_xticklabels(["%.1f" % v for v in
-                            np.linspace(tf.t_from_side_poke.iloc[0],
-                                        tf.t_from_side_poke.iloc[-1], 7)],
-                           fontsize=8)
-        ax.axvline(np.argmin(np.abs(tf.t_from_side_poke.to_numpy())),
-                   color="#333", lw=1.2)
-        ax.set_xlabel("seconds from the moment the rat reached the side port",
-                      fontsize=9)
+                            np.linspace(tx[0], tx[-1], 7)], fontsize=8)
+        ax.axvline(int(np.argmin(np.abs(tx))), color="#333", lw=1.2)
+        ax.set_xlabel("seconds from %s (vertical line)"
+                      % ALIGN[al]["nice"][2:], fontsize=9)
     ax.set_ylabel("height of the shape", fontsize=9)
     ax.set_title("2.  THE GREEN AREA  -  WHEN in the trial those cells fire",
                  fontsize=11, weight="bold")
