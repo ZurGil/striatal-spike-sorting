@@ -1,11 +1,11 @@
 {
   "session_id": "20260916_110311",
-  "synced_at": "2026-12-09T16:22:40",
+  "synced_at": "2026-12-09T16:31:31",
   "kilosort_dir": "Z:/Gil/Shamir_1/20260916_110311.rec\\20260916_110311.kilosort\\kilosort4",
   "applied": {
     "verdicts": {
       "dump": "outputs/review_verdicts/20260916_110311\\verdicts.json",
-      "sha1": "8da5a2f22b1451e69a221d675cc9ac0bfe0d39be",
+      "sha1": "1cda1ce98fff8d53b11ccd60132be43ae1542627",
       "n_documents": 344
     },
     "trial_selections": {
@@ -25,5 +25,7 @@
     "sync_pipeline.process_session",
     "--rec_folder",
     "Z:/Gil/Shamir_1/20260916_110311.rec"
-  ]
+  ],
+  "verified": true,
+  "verify_exit_code": 0
 }

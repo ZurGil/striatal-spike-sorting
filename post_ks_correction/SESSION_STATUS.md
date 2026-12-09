@@ -20,12 +20,12 @@ three collections to `<session>.kilosort/review/verdicts/` on Z.
 | Shamir | `20260915_084812_103710_concat` | 465 | 9.0 / 8.0 | **no** | 322 | 161 | 159 | 2 | 33 | 26 | yes | yes | yes, through its halves (`20260915_084812`, `20260915_103710`) | pass (100% matched, 40 ms worst-case, 360/360 trials) | ok (15.0% catch, error wait 5.45s) | yes | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260915_103710` | 447 | 9.0 / 8.0 | yes (pre-`build_` layout, traces in the page db) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | ok (15.0% catch, error wait 5.45s) | part of a join | **SUPERSEDED** |
 | Shamir | `20260915_103710 [from concat]` | 465 | 9.0 / 8.0 | **no** | 322 | 161 | 159 | 2 | 33 | 26 | yes | yes | yes (`synced_from_concat`) | pass (100% matched, 31 ms worst-case, 313/313 trials) | ok (15.0% catch, error wait 5.45s) | no | **HALF OF A JOIN** |
-| Shamir | `20260916_110311` | 472 | 9.0 / 8.0 | yes (pre-`build_` layout, traces in the page db) | 240 | 114 | 113 | 13 | 10 | 20 | yes | yes | yes (`synced`, `synced_20261002`, `synced_20261015`, `synced_20261021_superseded_20261116`, `synced_NEWFIX`) | pass (100% matched, 43 ms worst-case, 953/953 trials) | ok (15.6% catch, error wait 5.89s) | no | **SAVED, PARTIAL** |
+| Shamir | `20260916_110311` | 472 | 9.0 / 8.0 | yes (pre-`build_` layout, traces in the page db) | 344 | 137 | 180 | 27 | 25 | 25 | yes | yes | yes (`synced`, `synced_20261002`, `synced_20261015`, `synced_20261021_superseded_20261116`, `synced_NEWFIX`) | pass (100% matched, 43 ms worst-case, 953/953 trials) | ok (15.6% catch, error wait 5.89s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260917_100043` | 508 | 9.0 / 8.0 | yes (20261117_1227) | 363 | 155 | 208 | 0 | 42 | 29 | yes | yes | yes (`synced`) | pass (100% matched, 45 ms worst-case, 1106/1106 trials) | ok (12.7% catch, error wait 6.3s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260918_100248` | 481 | 9.0 / 8.0 | yes (20261117_1341) | 341 | 148 | 193 | 0 | 44 | 37 | yes | yes | yes (`synced`) | pass (100% matched, 33 ms worst-case, 1115/1115 trials) | ok (14.6% catch, error wait 6.31s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260922_144404` | 478 | 9.0 / 8.0 | yes (20261119_1328) | 266 | 140 | 126 | 0 | 64 | 16 | yes | yes | yes (`synced`) | pass (100% matched, 21 ms worst-case, 484/484 trials) | ok (14.0% catch, error wait 4.83s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260923_105129` | 503 | 9.0 / 8.0 | yes (20261119_1328) | 341 | 175 | 152 | 14 | 48 | 24 | yes | yes | yes (`synced`) | pass (100% matched, 49 ms worst-case, 651/651 trials) | ok (14.6% catch, error wait 4.86s) | no | **SAVED, REVIEW CLOSED** |
-| Shamir | `20260924_121751` | 543 | 9.0 / 8.0 | yes (20261119_1327) | 403 | 204 | 180 | 19 | 74 | 30 | yes | yes | yes (`synced`) | pass (100% matched, 22 ms worst-case, 932/932 trials) | ok (15.5% catch, error wait 6.0s) | no | **SAVED, PARTIAL** |
+| Shamir | `20260924_121751` | 543 | 9.0 / 8.0 | yes (20261119_1327) | 403 | 204 | 180 | 19 | 74 | 30 | yes | yes | yes (`synced`) | pass (100% matched, 22 ms worst-case, 932/932 trials) | ok (15.5% catch, error wait 6.0s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260925_103539` | 543 | 9.0 / 8.0 | yes (20261118_1310) | 371 | 177 | 178 | 16 | 61 | 20 | yes | yes | yes (`synced`) | pass (100% matched, 21 ms worst-case, 1090/1090 trials) | ok (15.4% catch, error wait 6.08s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260928_091523` | 613 | 9.0 / 8.0 | yes (20261124_1231) | 426 | 221 | 182 | 23 | 86 | 30 | yes | yes | yes (`synced`) | **check (100% matched, 152 ms worst-case, 985/985 trials)** | ok (16.4% catch, error wait 5.47s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260929_092327` | 611 | 9.0 / 8.0 | yes (20261124_1232) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | ok (14.2% catch, error wait 6.18s) | no | **NOT REVIEWED** |
@@ -161,14 +161,14 @@ group column in `cluster_info.tsv`. A session can have one without the other.
 
 ### 20260916_110311  (Shamir)
 
-- SAVED, PARTIAL -- 240 of 472 units decided, all of them on Z
+- SAVED, REVIEW CLOSED -- Gil called this review finished: 344 of 472 units carry a verdict, all of them on Z; the other 128 were left on their automatic label
 - 472 units, Kilosort thresholds 9.0 / 8.0
 - Bpod sync: **done** -- `synced`, `synced_20261002`, `synced_20261015`, `synced_20261021_superseded_20261116`, `synced_NEWFIX`
   - **5 sync directories exist**, so this session was synced more than once and which one is current is not recorded in their names. Settle that before anything downstream reads one.
 - review tool built on Z: `Z:\Gil\Shamir_1\20260916_110311.rec\20260916_110311.kilosort\review` (1 build kept) -- page yes, merge candidates yes, 0 raw-trace shard(s)
 - review page: https://claude.ai/artifact/FS2ySxRCF6ecGRduMmA2Ap
 - Merge Adjudicator: https://claude.ai/artifact/DLDrEjL5Sn74TvBuMnmdcW
-- on Z: 240 unit verdicts (good 114, mua 113, noise 13), 10 merge verdicts (merge 8, separate 2), 20 trial selections
+- on Z: 344 unit verdicts (good 137, mua 180, noise 27), 25 merge verdicts (merge 23, separate 2), 25 trial selections
 - `Z:\Gil\Shamir_1\20260916_110311.rec\20260916_110311.kilosort\review\verdicts`
 - verdicts applied into `cluster_info.tsv`: yes
 
@@ -218,7 +218,7 @@ group column in `cluster_info.tsv`. A session can have one without the other.
 
 ### 20260924_121751  (Shamir)
 
-- SAVED, PARTIAL -- 403 of 543 units decided, all of them on Z
+- SAVED, REVIEW CLOSED -- Gil called this review finished: 403 of 543 units carry a verdict, all of them on Z; the other 140 were left on their automatic label
 - 543 units, Kilosort thresholds 9.0 / 8.0
 - Bpod sync: **done** -- `synced`
 - review tool built on Z: `Z:\Gil\Shamir_1\20260924_121751.rec\20260924_121751.kilosort\review\tool\build_20261119_1327` (3 builds kept) -- page yes, merge candidates yes, 22 raw-trace shard(s)

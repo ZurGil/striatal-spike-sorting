@@ -875,18 +875,18 @@
         "synced_NEWFIX"
       ],
       "bpod_files": 51,
-      "z_verdicts": 240,
+      "z_verdicts": 344,
       "z_tally": {
-        "good": 114,
-        "mua": 113,
-        "noise": 13
+        "mua": 180,
+        "good": 137,
+        "noise": 27
       },
-      "z_merges": 10,
+      "z_merges": 25,
       "z_merge_tally": {
-        "merge": 8,
+        "merge": 23,
         "separate": 2
       },
-      "z_trials": 20,
+      "z_trials": 25,
       "synced": true,
       "ks_folder": "kilosort4",
       "sync_check": [
@@ -998,12 +998,12 @@
         }
       ],
       "snapshots": [],
-      "live_verdicts": 240,
-      "live_merges": 10,
-      "live_trials": 20,
-      "review_finished": false,
-      "state": "SAVED, PARTIAL",
-      "state_why": "240 of 472 units decided, all of them on Z"
+      "live_verdicts": 344,
+      "live_merges": 25,
+      "live_trials": 25,
+      "review_finished": true,
+      "state": "SAVED, REVIEW CLOSED",
+      "state_why": "Gil called this review finished: 344 of 472 units carry a verdict, all of them on Z; the other 128 were left on their automatic label"
     },
     {
       "rat": "Shamir",
@@ -1448,9 +1448,9 @@
       "live_verdicts": 403,
       "live_merges": 74,
       "live_trials": 30,
-      "review_finished": false,
-      "state": "SAVED, PARTIAL",
-      "state_why": "403 of 543 units decided, all of them on Z"
+      "review_finished": true,
+      "state": "SAVED, REVIEW CLOSED",
+      "state_why": "Gil called this review finished: 403 of 543 units carry a verdict, all of them on Z; the other 140 were left on their automatic label"
     },
     {
       "rat": "Shamir",

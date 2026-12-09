@@ -1,14 +1,26 @@
 VERDICT DUMP -- 20260916_110311
-written 2026-12-09T16:22:27 from the review tool's live database
+written 2026-12-09T16:31:17 from the review tool's live database
 source  (not recorded -- pass --source next time)
         collections verdicts, merge_verdicts, trial_selections
 
-unit verdicts       344   {'mua': 179, 'good': 137, 'noise': 28}
+unit verdicts       344   {'mua': 180, 'good': 137, 'noise': 27}
 merge verdicts       25   {'merge': 23, 'separate': 2}
 trial selections     25
 
 sha256                                                            file
-4566ba7c417b27598432ddef9edf6c7c3e392faae617f5c80cc5f21f49ddbab4  verdicts.json  20760 bytes
+4e14c0a76b3978ada87bf29a08cd5f2f1698247c2654594b0c12d5d0bb64e2ac  verdicts.json  20758 bytes
 1a58bc1c9c4ddba7d4f07dc8463f0a020548bc94124c077c5bf48d18ccfa8fb4  merge_verdicts.json  9211 bytes
 9c7c4837522fda1169911c2f01683b85020d02f71144d02bc95eee6d1a9ca1ea  trial_selections.json  12155 bytes
-8d60f9632069e8115782084dd6ce2ef3afd8461155143628804ed65b9fafa79f  manual_verdicts.csv  7701 bytes
+97a7396dd0521791e4de16fb4205a740d0d145e78e63c56290571c8cbe902715  manual_verdicts.csv  7699 bytes
+
+UNIT 91 RELABELLED -- 2026-12-09T16:31:26
+Unit 91 had carried a `noise` verdict since 2026-10-01. On 2026-12-09 Gil merged
+it with unit 93 (pair 91_93, decided 5 s after he called 93 good), and
+sync_pipeline refused the resulting group 10006 because a noise unit is excluded
+from the units table. Shown the two units -- same channel 300, same depth 1740 um,
+same amplitude, near-identical mean waveform, both firing throughout -- Gil chose
+that 91 is not noise. Changed noise -> mua on his instruction, not on the merits of
+the unit; mua rather than good because the merged unit 10006 takes its own label
+(good) from the pair's score, so nothing is gained by asserting 91 is good alone.
+The change was written to the review page's database as well, so the page and this
+dump agree and a later extraction cannot re-introduce the conflict.

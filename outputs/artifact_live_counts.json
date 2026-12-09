@@ -24,10 +24,13 @@
   "verdicts": 322
  },
  "20260916_110311": {
-  "merge_verdicts": 10,
-  "trial_selections": 20,
+  "_note": "Gil reported this review finished on 2026-12-09, after deciding 104 more units, 15 more merge pairs and 5 more stability windows that day. 344 of 472 units carry a verdict (137 good, 180 mua, 27 noise); the 128 without keep their automatic label. Unit 91 was changed noise -> mua on his instruction so merge group 10006 = 91+93 could be built -- the change was written to this database too, so the page and Z agree. Dumped, synced and verified the same day.",
+  "merge_verdicts": 25,
+  "read_at": "2026-12-09T16:20:00-06:00",
+  "review_finished": true,
+  "trial_selections": 25,
   "url": "https://claude.ai/artifact/FS2ySxRCF6ecGRduMmA2Ap",
-  "verdicts": 240
+  "verdicts": 344
  },
  "20260917_100043": {
   "_note": "Gil reported this review finished on 2026-11-17. 363 of 508 units carry a verdict (155 good, 208 mua, no noise); the 145 without keep their automatic label. 42 pairs judged: 30 merge, 11 separate, 1 unsure. Dumped, synced and verified the same day -- all nine checks, 475 units and 1106 trials in synced/ after 22 merge groups.",
@@ -62,9 +65,10 @@
   "verdicts": 341
  },
  "20260924_121751": {
-  "_note": "read from the artifact database 2026-11-24 13:22 and again 13:35; Gil reported the review finished. Unit 426 noise -> mua by Gil; the 426_434 merge withdrawn on his instruction. Dumped to Z and synced the same day.",
+  "_note": "read from the artifact database 2026-11-24 13:22 and again 13:35; Gil reported the review finished. Unit 426 noise -> mua by Gil; the 426_434 merge withdrawn on his instruction. Dumped to Z and synced the same day. Re-read 2026-12-09: unchanged since, and Gil confirmed he made no decisions that day. Five region reassignments from 2026-11-23 were found in the `reassignments` collection, never previously dumped; they are now on Z but NOT applied -- that needs apply_reassignments.py and his sign-off on the drift measurement.",
   "merge_verdicts": 74,
-  "read_at": "2026-11-24T13:35:00-06:00",
+  "read_at": "2026-12-09T15:50:00-06:00",
+  "review_finished": true,
   "trial_selections": 30,
   "url": "https://claude.ai/artifact/Qczrgr3CB5Un86bFdZuV5R",
   "verdicts": 403
@@ -120,7 +124,7 @@
   "url": "https://claude.ai/artifact/BwNkkZPecxPv8295G7msxH",
   "verdicts": 309
  },
- "_checked": "2026-12-04T19:05:00",
+ "_checked": "2026-12-09T16:35:00",
  "_collections": [
   "verdicts",
   "merge_verdicts",
