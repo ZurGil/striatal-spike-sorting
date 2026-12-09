@@ -113,6 +113,13 @@ def main():
     ap.add_argument("--b", required=True)
     ap.add_argument("--responsive_only", action="store_true",
                     help="only the B units the screen kept")
+    ap.add_argument("--matches", default="",
+                    help="which matcher's pairs to draw; the default is "
+                         "ours. Point it at the UnitMatch table to draw "
+                         "that one instead.")
+    ap.add_argument("--out_tag", default="",
+                    help="suffix for the pdf name, so one matcher's pages "
+                         "do not overwrite the other's")
     ap.add_argument("--dpi", type=int, default=92)
     ap.add_argument("--split", type=int, default=0,
                     help="pages per file; the pdf is written in parts, "
@@ -124,14 +131,25 @@ def main():
     ap.add_argument("--also", default="",
                     help="a second matcher's table; each page then says "
                          "whether that matcher made the same pair")
+    ap.add_argument("--also_name", default="the other matcher",
+                    help="what to call the matcher given by --also")
+    ap.add_argument("--score_name", default="",
+                    help="what the primary matcher's score is called; "
+                         "the default follows the column name")
     args = ap.parse_args()
 
     sa, sb = SYNCED % (args.a, args.a), SYNCED % (args.b, args.b)
     _ua, mpa, ga = curated(sa)
     _ub, mpb, gb = curated(sb)
 
-    mt = pd.read_csv(os.path.join(MDIR, "%s__%s_matches.csv"
-                                  % (args.a, args.b)))
+    mpath = args.matches or os.path.join(MDIR, "%s__%s_matches.csv"
+                                         % (args.a, args.b))
+    print("pairs from: %s" % os.path.basename(mpath))
+    mt = pd.read_csv(mpath)
+    if "score" not in mt.columns and "probability" in mt.columns:
+        mt = mt.rename(columns={"probability": "score"})
+        args.score_name = args.score_name or "match probability"
+    args.score_name = args.score_name or "score"
     pair, score = {}, {}
     for _i, r in mt.iterrows():
         a, b = int(r.unit_a), int(r.unit_b)
@@ -177,8 +195,9 @@ def main():
     chunks = [bs[i:i + per] for i in range(0, len(bs), per)]
     for ci, chunk in enumerate(chunks):
         suffix = "" if len(chunks) == 1 else "_part%d" % (ci + 1)
-        path = os.path.join(MDIR, "%s__%s_matched_pairs%s.pdf"
-                            % (args.a, args.b, suffix))
+        tag = ("_" + args.out_tag) if args.out_tag else ""
+        path = os.path.join(MDIR, "%s__%s_matched_pairs%s%s.pdf"
+                            % (args.a, args.b, tag, suffix))
         write_part(path, chunk, bs, pair, score, stat, second, imgs_a,
                    imgs_b, args)
 
@@ -198,20 +217,21 @@ def write_part(path, chunk, bs, pair, score, stat, second, imgs_a, imgs_b,
                      ha="center", fontsize=16, weight="bold")
             if second:
                 if u not in second:
-                    agree = ("UnitMatch did not match this unit at all",
-                             "#b36b00")
+                    agree = ("%s did not match this unit at all"
+                             % args.also_name, "#b36b00")
                 elif second[u] == v:
-                    agree = ("UnitMatch made the SAME pair", "#1a7a1a")
+                    agree = ("%s made the SAME pair" % args.also_name,
+                             "#1a7a1a")
                 else:
-                    agree = ("UnitMatch paired it with unit %d instead"
-                             % second[u], "#c0392b")
+                    agree = ("%s paired it with unit %d instead"
+                             % (args.also_name, second[u]), "#c0392b")
                 fig.text(0.5, 0.947, agree[0], ha="center", fontsize=11,
                          color=agree[1], weight="bold")
             fig.text(0.5, 0.967,
-                     "matched on the WAVEFORM ONLY (score %.2f).   response "
+                     "matched on the WAVEFORM ONLY (%s %.2f).   response "
                      "correlation between the two days r = %+.2f   -   the "
                      "same unit against strangers in %s: %+.2f"
-                     % (score[u], r, args.a, nullmed),
+                     % (args.score_name, score[u], r, args.a, nullmed),
                      ha="center", fontsize=11.5,
                      color=("#1a7a1a" if r > 0.5 else
                             "#b36b00" if r > 0.2 else "#c0392b"))
