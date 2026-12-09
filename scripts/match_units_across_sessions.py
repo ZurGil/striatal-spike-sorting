@@ -75,13 +75,36 @@ WAVEFORMS = {
     "20261112_082028": "Z:/Gil/Popper/without_error_catch_trials_before_20261117/20261112_082028.rec/20261112_082028.kilosort/waveforms",
 }
 
+# Where to look when a session is not named above. The table is only for the
+# sessions whose waveform folder does NOT follow the convention; everything
+# else is found by looking, so a new session can be matched without being
+# added here by hand first.
+RAT_DIRS = ["Z:/Gil/Shamir_1", "Z:/Gil/Popper", "Z:/Gil/Begin_1",
+            "Z:/Gil/Popper/without_error_catch_trials_before_20261117"]
+WF_NAMES = ["waveforms_cluster", "waveforms_curated_z", "waveforms"]
+
+
+def waveform_dir(session):
+    if session in WAVEFORMS:
+        return WAVEFORMS[session]
+    for root in RAT_DIRS:
+        base = os.path.join(root, "%s.rec" % session, "%s.kilosort" % session)
+        for name in WF_NAMES:
+            d = os.path.join(base, name)
+            if os.path.exists(os.path.join(d, "unit_waveforms.npz")):
+                return d
+    raise SystemExit("no saved split-half waveforms for %s -- "
+                     "extract_unit_waveforms.py has not been run on it"
+                     % session)
+
+
 RADIUS = 60.0        # um, channels included around a unit's peak site
 CAND_RADIUS = 80.0   # um, centroid distance inside which a pair is even considered
 MIN_SPIKES = 20      # per half
 
 
 def load(session):
-    d = WAVEFORMS[session]
+    d = waveform_dir(session)
     z = np.load(os.path.join(d, "unit_waveforms.npz"))
     with open(os.path.join(d, "unit_waveforms.json")) as f:
         meta = json.load(f)
