@@ -14,3 +14,22 @@ sha256                                                            file
 c605df10b39431a9d4d0268e5e867d648eb4508cfd8f491f9f9c6e6eb7e6600a  merge_verdicts.json  28063 bytes
 dce301982e8f0a96d2377ec00f8adb632999c943102d7d000a01fc6940aa38c5  trial_selections.json  14543 bytes
 99e719417313a86b87ec059f4efe0307a4c8851664e71a936eee6f83034b2065  manual_verdicts.csv  9056 bytes
+
+REGION REASSIGNMENTS -- added 2026-12-09T16:03:21
+These five hand-drawn regions were in the review page's `reassignments`
+collection from 2026-11-23 and were NOT part of the 2026-11-24 dump above.
+They are extracted here only; nothing in the sort has been changed by them.
+
+doc id                      src units          -> target   dots   page est
+133_1795455385094          [133]              -> None         1         1
+35_1795454530724           [35, 36, 37, 39, 41] -> 44          91      1102
+36_1795454574747           [35, 36, 37, 39, 41] -> 44          88       923
+432_1795460249751          [437]              -> 432         15        15
+97_1795454999726           [102, 106, 107]    -> 94          26       794
+
+sha256                                                            file
+8ce07d238315d9382047117f2abe2311d591b76715672083cc042b28964ebea2  reassignments/133_1795455385094.json  1517 bytes
+8f9d5ccb5bb6cc9d368f26863b6869bd08c462856ea64c3710fe71a8bd6b6eaf  reassignments/35_1795454530724.json  2734 bytes
+8dac5bcfd18a779f9c7dda2092ba4bb1daa609ce46f03dcde6f00966b6737f4d  reassignments/36_1795454574747.json  3577 bytes
+0bf867761b97a837160c104200ab9732a95beb9ca2a38c8d82141617bfdf2c85  reassignments/432_1795460249751.json  3169 bytes
+6b0d383c4ec9814788002937dc63bf7f37121e1eab24ad80b9e1eb9d695dea0f  reassignments/97_1795454999726.json  3631 bytes
