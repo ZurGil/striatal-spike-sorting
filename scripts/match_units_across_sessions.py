@@ -283,10 +283,19 @@ def calibrate(S_sess, verbose=True, orphan_frac=0.5):
                 s_diff=np.array([np.dot(w, f) for f in diff]))
 
 
-def tiers(table):
-    """Highest-recall threshold reaching each precision target."""
+def tiers(table, extra=None):
+    """Highest-recall threshold reaching each precision target.
+
+    `extra` is the target the caller actually asked for. Without it a
+    --precision the standard tiers do not happen to contain fell through
+    to an unrelated fallback rule, silently, and the run reported a
+    threshold nobody chose.
+    """
     out = []
-    for target in (0.99, 0.95, 0.90):
+    want = [0.99, 0.95, 0.90]
+    if extra is not None and not any(abs(extra - t) < 1e-9 for t in want):
+        want.append(float(extra))
+    for target in sorted(want, reverse=True):
         ok = [r for r in table if r["precision"] >= target]
         if ok:
             best = max(ok, key=lambda r: r["recall"])
@@ -301,6 +310,10 @@ def main():
     ap.add_argument("--b")
     ap.add_argument("--radius", type=float, default=CAND_RADIUS)
     ap.add_argument("--apply-drift", action="store_true")
+    ap.add_argument("--tag", default="",
+                    help="suffix for the output file, so a run at a "
+                         "different precision target does not overwrite "
+                         "the standing one")
     ap.add_argument("--precision", type=float, default=0.95,
                     help="precision target that sets the matching threshold")
     args = ap.parse_args()
@@ -323,7 +336,7 @@ def main():
           "  units have no true partner at all -- the across-session case:")
     print("  %-10s %8s %6s %6s %8s %10s" % ("threshold", "matches", "tp", "fp",
                                             "recall", "precision"))
-    for target, r in tiers(cal["orphan_table"]):
+    for target, r in tiers(cal["orphan_table"], args.precision):
         print("  %-10.3f %8.1f %6.1f %6.1f %7.1f%% %9.1f%%  <- precision >= %.0f%%"
               % (r["thr"], r["matches"], r["tp"], r["fp"], 100 * r["recall"],
                  100 * r["precision"], 100 * target))
@@ -340,11 +353,16 @@ def main():
                        r["precision"]))
 
     thr = None
-    for target, r in tiers(cal["orphan_table"]):
+    for target, r in tiers(cal["orphan_table"], args.precision):
         if abs(target - args.precision) < 1e-9:
             thr = r["thr"]
     if thr is None:
-        thr = float(np.percentile(cal["s_same"], 5))
+        # the control never reaches this precision at any threshold
+        raise SystemExit(
+            "no threshold on the split-half control reaches precision "
+            "%.3f; the best it reaches is %.3f"
+            % (args.precision,
+               max(r["precision"] for r in cal["orphan_table"])))
 
     if not (args.a and args.b):
         return
@@ -371,7 +389,9 @@ def main():
     print("  %d matches at threshold %.3f (split-half precision %.0f%%)"
           % (len(m), thr, 100 * args.precision))
 
-    path = os.path.join(OUT, "%s__%s_matches.csv" % (args.a, args.b))
+    path = os.path.join(OUT, "%s__%s_matches%s.csv"
+                        % (args.a, args.b,
+                           ("_" + args.tag) if args.tag else ""))
     with open(path, "w") as f:
         f.write("unit_a,unit_b,score,r_amp,r_shape,d_centroid_um,"
                 "max_ptp_a_uV,max_ptp_b_uV,n_spikes_a,n_spikes_b\n")
