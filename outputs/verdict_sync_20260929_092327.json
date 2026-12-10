@@ -1,0 +1,31 @@
+{
+  "session_id": "20260929_092327",
+  "synced_at": "2026-12-10T13:13:44",
+  "kilosort_dir": "Z:/Gil/Shamir_1/20260929_092327.rec\\20260929_092327.kilosort\\kilosort4",
+  "applied": {
+    "verdicts": {
+      "dump": "outputs/review_verdicts/20260929_092327\\verdicts.json",
+      "sha1": "658cfb0f388966fc8091d01c6dc364a5af2b397e",
+      "n_documents": 434
+    },
+    "trial_selections": {
+      "dump": "outputs/review_verdicts/20260929_092327\\trial_selections.json",
+      "sha1": "d92ffb811a41dc86302c08797549aa957697a030",
+      "n_documents": 41
+    },
+    "merge_verdicts": {
+      "dump": "outputs/review_verdicts/20260929_092327\\merge_verdicts.json",
+      "sha1": "17c2f66ca661c0a3f3a6c96b67d4b0d3843529f8",
+      "n_documents": 109
+    }
+  },
+  "deliberately_skipped": [],
+  "pipeline_command": [
+    "-m",
+    "sync_pipeline.process_session",
+    "--rec_folder",
+    "Z:/Gil/Shamir_1/20260929_092327.rec"
+  ],
+  "verified": true,
+  "verify_exit_code": 0
+}

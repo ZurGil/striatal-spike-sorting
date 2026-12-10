@@ -1,0 +1,18 @@
+VERDICT DUMP -- 20260929_092327
+written 2026-12-10T13:13:32 from the review tool's live database
+source  https://claude.ai/artifact/4pPhBpgEcjnHZZaSRrutct (slug 1ee95baf-acbe-4e3b-9f54-6d18651a3c3d)
+        collections verdicts, merge_verdicts, trial_selections, reassignments
+
+unit verdicts       434   {'good': 235, 'mua': 181, 'noise': 18}
+merge verdicts      109   {'merge': 95, 'separate': 7, 'unsure': 7}
+trial selections     41
+reassignments         3   162_1796923136419 162->drop 153 dots, 162_1796923148961 None->162 12 dots, 253_1796924730336 253->drop 56 dots
+
+Transcribed from the review page's database on 2026-12-10 after Gil finished the review. Every collection reconciles against the live count: 434 verdicts, 109 merge verdicts, 41 stability windows, 3 region reassignments. All 434 unit ids exist in the sort, and the sha1 the merge tool stamped on every pair (018a51278b6e626a291e347ff57c421608e6d4c2) is this sort's spike_clusters.npy.
+
+sha256                                                            file
+440297400816cf096913f9ac7761a8d270a8b4de479187efe76d09fc4f23076a  verdicts.json  26245 bytes
+6db6a042e0c0ef73720fc26657966de43580550b0c4e10ba52364912c3bf167a  merge_verdicts.json  41155 bytes
+417ae509c2ef8773291bb232a3dbdf5cb42bc6ea3d9a519f9fdc4929d4a53189  trial_selections.json  22276 bytes
+9d9434f7c3276520430861560787c9251befce65f6d9334f15deb52488fae205  reassignments.json  12823 bytes
+7affe3b484f208e711a5b3a84941eb83a8a427af79d18bb110d199168c364f42  manual_verdicts.csv  9766 bytes

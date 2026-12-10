@@ -11,6 +11,7 @@ reads them with its artifact tooling, which writes one JSON file per document:
     <src>/verdicts/<unit>.json
     <src>/merge_verdicts/<pair>.json
     <src>/trial_selections/<unit>.json
+    <src>/reassignments/<region>.json
 
 sync_session.py wants one file per collection, keyed by document id -- the shape
 apply_unit_verdicts.py, write_unit_merges.py and write_unit_trial_selection.py all
@@ -34,7 +35,13 @@ import json
 import os
 import shutil
 
-COLLECTIONS = ("verdicts", "merge_verdicts", "trial_selections")
+# Four, not three. `reassignments` -- the regions Gil draws by hand in feature
+# space to move or drop part of a cluster -- was missing here until 2026-12-10,
+# so two sessions' regions were dumped by hand afterwards and a third's sat in a
+# browser database alone for a fortnight. It is written and hashed with the rest
+# even though nothing applies it yet: applying one means rescanning the raw .dat
+# and showing Gil the drift measurement first.
+COLLECTIONS = ("verdicts", "merge_verdicts", "trial_selections", "reassignments")
 
 
 def load_collection(src, coll):
@@ -67,12 +74,36 @@ def write(session_id, src, dest, note, source):
     os.makedirs(dest, exist_ok=True)
     data = {c: load_collection(src, c) for c in COLLECTIONS}
 
-    written = []
+    # A collection with nothing under raw/ must never overwrite a collected file
+    # that already has documents in it. On 2026-12-10 this script was re-run on
+    # 20260924_121751 only to pick up its reassignments; that session's raw/ held
+    # nothing else, so three good dumps -- 403 verdicts, 74 merge pairs, 30
+    # windows -- were rewritten as {} in the repo AND on Z in one call. Git had
+    # them, which is the only reason it was recoverable. An empty raw collection
+    # means "not dumped", not "decided to be empty".
+    kept = []
     for coll in COLLECTIONS:
         path = os.path.join(dest, coll + ".json")
+        if not data[coll] and os.path.exists(path):
+            try:
+                with open(path) as fh:
+                    if json.load(fh):
+                        kept.append(coll)
+                        continue
+            except (ValueError, IOError):
+                pass
         with open(path, "w") as fh:
             json.dump(data[coll], fh, indent=1, sort_keys=True)
-        written.append(path)
+
+    written = [os.path.join(dest, c + ".json") for c in COLLECTIONS]
+    if kept:
+        print("    KEPT the existing %s -- nothing for them under raw/, and an empty\n"
+              "    raw collection means 'not dumped', not 'empty'."
+              % ", ".join(c + ".json" for c in kept))
+        data = dict(data)
+        for coll in kept:
+            with open(os.path.join(dest, coll + ".json")) as fh:
+                data[coll] = json.load(fh)
 
     # The same verdicts in a form you can read with your eyes or a spreadsheet.
     csv_path = os.path.join(dest, "manual_verdicts.csv")
@@ -95,6 +126,16 @@ def write(session_id, src, dest, note, source):
         "unit verdicts      %4d   %s" % (len(data["verdicts"]), vt),
         "merge verdicts     %4d   %s" % (len(data["merge_verdicts"]), mt),
         "trial selections   %4d" % len(data["trial_selections"]),
+        "reassignments      %4d   %s" % (
+            len(data["reassignments"]),
+            ", ".join(
+                "%s %s->%s %d dots" % (
+                    k,
+                    "+".join(str(u) for u in (d.get("source_units") or [])),
+                    d.get("target_unit") if d.get("target_unit") is not None else "drop",
+                    d.get("n_selected_dots", 0))
+                for k, d in sorted(data["reassignments"].items()))
+            or "none"),
         "",
     ]
     if note:
@@ -113,6 +154,10 @@ def write(session_id, src, dest, note, source):
     print("    verdicts         %4d  %s" % (len(data["verdicts"]), vt))
     print("    merge_verdicts   %4d  %s" % (len(data["merge_verdicts"]), mt))
     print("    trial_selections %4d" % len(data["trial_selections"]))
+    print("    reassignments    %4d%s" % (
+        len(data["reassignments"]),
+        "   NOT APPLIED -- needs apply_reassignments.py and Gil's eyes first"
+        if data["reassignments"] else ""))
     return written
 
 
