@@ -12018,3 +12018,55 @@ The first robocopy attempt died instantly -- `ERROR : Invalid Parameter #3 :
 "E:/"` -- because MSYS rewrote the `/E` flag into a path. Nothing was copied and
 nothing was left on Z. The fix is `export MSYS2_ARG_CONV_EXCL='*'`, proved with
 a `/L` list-only run before relaunching.
+
+## 2026-12-10 — 20261210_083923 extracted, archived, cleared from F, and the first clean camera session
+
+Trodes finished exporting at 15:11:52 (it had been running since 13:06). The archive
+script had been waiting on the `trodesexport` process rather than on a timer, so the
+copy started the same second the exporter let go of the files.
+
+robocopy moved 13 files / 729.1 GB to `Z:/Gil/Popper/20261210_083923.rec` in 1 h 12 m
+(179 MB/s). Verification: same 13 names at the same 13 sizes; full sha256 on the 11
+files under 2 GB; first and last 256 MB on the two that are bigger (the 388 GB `.rec`
+and the 349 GB `probe1.dat`). All matched, so `F:/Gil/Popper/20261210_083923.rec` was
+deleted — F went from 132 GB to 861 GB free. Nothing else on F was touched; yesterday's
+`20261208_115928.rec` is still there pending Gil's word.
+
+### Din1–Din6 flushed, which settles the 9 December false alarm
+
+On the 9th I read Din1–Din6 mid-extraction, found them at 732 bytes (header only), and
+briefly thought the Bpod sync word had not been recorded. Today's fully-finished export
+gives Din1 10555 records, Din2 7155, Din3 4071, Din4 4179, Din5 1563, Din6 2363 — so
+the low-volume channels really are buffered and flushed at export close, exactly as
+suspected. **Never judge a DIO channel until `trodesexport` has exited.** Din7 is 737
+bytes (1 record), which is correct: nothing is wired to it.
+
+### The camera and the clock, with no Trodes break to work around
+
+This is the first of the three camera sessions where Trodes did not break:
+
+| quantity | value |
+|---|---|
+| Din8 state-change records | 1,916,853 |
+| rising edges | 958,426 |
+| complete high pulses | 958,426 |
+| inter-rise gaps above 10× modal | **0** |
+| frame intervals above 1.5× median | **0** |
+| span, first to last rise | 15,975.19 s |
+| implied rate | 59.9946 Hz |
+| exposure (line high) | 9.9582 ms, sd 0.0145, range 9.9333–9.9667 |
+| `timestampoffset` | 0 |
+
+A single unbroken block, so for once alignment needs no per-segment treatment.
+
+The camera PC reported **958,425 frames over 15,975.9 s at 59.99 fps, zero incomplete**.
+That is **one frame fewer than Din8's 958,426 pulses** — the last trigger fired and the
+camera did not write that frame before shutdown, which is the expected end-of-session
+behaviour and not a drop. Every other number agrees: 958,426 pulses with 958,425
+intervals between them, and no interval anywhere in the session longer than 1.5× the
+modal one. The camera's own clock runs 90 ppm slow against Trodes' 30 kHz, steady across
+4.4 hours.
+
+Those camera-side figures come from the camera session's report, not from a file I can
+read here: the video is still only on the camera PC, like the five earlier sessions.
+The Din8 side above is measured directly from Z.
