@@ -11978,3 +11978,43 @@ Both of those September sessions exist on Z (`20260915_084812_103710_concat.rec`
 and `20260915_103710.rec`), so the staging area is almost certainly removable --
 but it is not what Gil pointed at, F now has 1.5 TB free, and I have not hashed
 them against Z. Left alone pending his word.
+
+## 2026-12-09 — 20261209_095122 extracted, archived, and cleared from F
+
+A 4h33m Popper recording, 09:51:22 to 14:24:24, 388 GB. Trodes exported it in
+113 minutes to a 351 GB kilosort `.dat`, exit 0.
+
+**Din1-Din6 looked empty mid-extraction and were not.** At 40 minutes in, every
+low-volume DIO file was exactly 732 bytes -- header only -- while Din8 grew
+steadily. Taken at face value that said no Bpod events in four and a half hours.
+It was buffering: 20261208_115928's DIO files all carry the *completion* timestamp,
+which only happens if the low-rate channels are held and flushed at close. On
+completion Din1-Din6 hold 39287 / 28707 / 17677 / 18047 / 6987 / 11247 bytes.
+Din7 is header-only because nothing is wired to it. Do not read an empty Din1-6
+during an export as a sync failure.
+
+**The frame count reconciles, and the loss is Trodes', not the camera's.**
+Din8 recorded 973214 complete pulses against the camera's 979781 frames. One
+interval exceeded 1.5x the median, by a lot: a **78.69 s gap 12022.5 s in**
+(200.4 min). The camera would have written 4721 frames during it. A further
+~1846 frames fall outside Trodes' recording window -- Trodes covered 16221.7 s
+where the camera ran 16331.9 s, a 110.2 s difference. 973214 + 4721 + 1846 =
+979781 within 44 frames, 0.005%.
+
+Within each segment the camera is exact: 721285 pulses over 12022.5 s = 59.9946 Hz,
+then 251929 over 4199.2 s = 59.9947 Hz. Nominal is 59.99. Not a dropped frame in
+either half. The alignment for this session is therefore per segment, as it was
+for 20261208_115928.
+
+**Archived and cleared.** robocopy moved 739.5 GB to `Z:\Gil\Popper` in 5h30m
+(exit 1 = files copied). Validation before deleting anything: identical file
+lists and sizes (13 files both sides), full sha256 on the 11 files under 2 GB,
+and first/last 256 MB of the 348 GB `.dat` and the 388 GB `.rec`. All matched.
+Only `F:\Gil\Popper\20261209_095122.rec` was deleted, per Gil's answer on scope;
+F went from 122 GB to 861 GB free. 20261208_115928 and the Shamir staging area
+were left where they are.
+
+The first robocopy attempt died instantly -- `ERROR : Invalid Parameter #3 :
+"E:/"` -- because MSYS rewrote the `/E` flag into a path. Nothing was copied and
+nothing was left on Z. The fix is `export MSYS2_ARG_CONV_EXCL='*'`, proved with
+a `/L` list-only run before relaunching.
