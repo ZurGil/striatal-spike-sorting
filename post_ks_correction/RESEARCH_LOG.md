@@ -12147,3 +12147,49 @@ One thing worth recording so it is not mistaken for corruption later: the served
 `index.html` is **546 bytes larger** than the file published. The register's page shows
 exactly the same +546, so it is the platform's publish-time wrapper, not a difference in
 content.
+
+### The cluster check was run in only one direction, and missed the main file
+
+Hashing the cluster's 23 scripts against the repo said "21 identical, 2 stale" and I
+reported `build_cluster_windows.py` as identical on the cluster. It was not there at all.
+A comparison that walks the cluster's file list can only ever find files the cluster
+HAS; one it is missing cannot appear as a difference. So deploying `ris_run_postks.sh`
+alone would have given the cluster a STEP 6c that called a script that did not exist —
+the step would have failed on the first session rather than silently producing the old
+scatter, but it would have failed.
+
+Caught it by listing every `${CODE}/...` the deployed scripts invoke and checking that
+list against the cluster, which is the direction that matters: **what the pipeline needs**,
+not what the cluster happens to have. Deployed the file, verified by sha256, and re-ran
+the check both ways:
+
+* 21 scripts the submit chain and post-KS pipeline invoke — all present, all identical.
+* 17 `striatal_agent` modules on the cluster — all identical to the repo.
+
+Worth keeping as a rule: a deployment check is only meaningful in the direction of the
+dependency.
+
+### Both Popper tools built
+
+With the channel maps in place, `build_cluster_windows.py` read each session off Z:
+20261124_125219 in 980 s (255 channels, **503 of 503 units**) and 20261118_090757 in
+879 s (248 channels, **465 of 465 units**). Tools built as `build_20261211_1135`:
+
+| session | units | co-located pairs | windowed clouds |
+|---|---|---|---|
+| 20261124_125219 | 503 | 3810 of 3810 | yes |
+| 20261118_090757 | 465 | 3118 of 3118 | yes |
+
+Both pass every check and are complete on Z. **Neither has a page**: creating a new
+artifact is refused by the auto-mode permission classifier, which allows republishing an
+existing one (the register and 20260911 both went through). Until a permission rule for
+`mcp__claude-artifacts__publish_files` exists, these two are a two-minute job that cannot
+be done.
+
+### The audit was crying wolf about the concat
+
+The first version listed `20260915_084812_103710_concat` as waiting for a review tool. Its
+review is CLOSED with 322 verdicts and its page is published; the only thing missing is
+the tool files on Z. That is a backup gap — rebuilding it would need the session staged on
+RIS again — not work waiting. It now has its own line, and the Shamir queue reads 1
+session instead of 2. A worklist that cries wolf stops being read.

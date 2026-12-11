@@ -102,10 +102,10 @@
       "tools": [],
       "verdicts_dir": null,
       "review_tool": {
-        "build": "20261125_0930",
+        "build": "20261211_1135",
         "layout": "build",
-        "path": "Z:\\Gil\\Popper\\20261118_090757.rec\\20261118_090757.kilosort\\review\\tool\\build_20261125_0930",
-        "n_builds": 1,
+        "path": "Z:\\Gil\\Popper\\20261118_090757.rec\\20261118_090757.kilosort\\review\\tool\\build_20261211_1135",
+        "n_builds": 2,
         "page": true,
         "merge_candidates": true,
         "raw_shards": 19
@@ -144,7 +144,15 @@
       "artifact": null,
       "tools": [],
       "verdicts_dir": null,
-      "review_tool": null,
+      "review_tool": {
+        "build": "20261211_1135",
+        "layout": "build",
+        "path": "Z:\\Gil\\Popper\\20261124_125219.rec\\20261124_125219.kilosort\\review\\tool\\build_20261211_1135",
+        "n_builds": 1,
+        "page": true,
+        "merge_candidates": true,
+        "raw_shards": 21
+      },
       "cluster_info": true,
       "superseded_by": null,
       "joins": null,
@@ -255,10 +263,10 @@
       "tools": [],
       "verdicts_dir": null,
       "review_tool": {
-        "build": "20261124_0929",
+        "build": "20261211_1117",
         "layout": "build",
-        "path": "Z:\\Gil\\Shamir_1\\20260911_100049.rec\\20260911_100049.kilosort\\review\\tool\\build_20261124_0929",
-        "n_builds": 1,
+        "path": "Z:\\Gil\\Shamir_1\\20260911_100049.rec\\20260911_100049.kilosort\\review\\tool\\build_20261211_1117",
+        "n_builds": 2,
         "page": true,
         "merge_candidates": true,
         "raw_shards": 19

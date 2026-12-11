@@ -75,10 +75,15 @@ def audit(only_rat=None):
     # Same precedence as the register: the live-counts file wins because it is
     # rewritten whenever a page is read, and the hand-kept table is the fallback.
     urls = dict(ARTIFACTS)
+    closed = set()
     for k, v in (jload(os.path.join(ROOT, "outputs",
                                     "artifact_live_counts.json")) or {}).items():
-        if not k.startswith("_") and isinstance(v, dict) and v.get("url"):
+        if k.startswith("_") or not isinstance(v, dict):
+            continue
+        if v.get("url"):
             urls[k] = v["url"]
+        if v.get("review_finished"):
+            closed.add(k)
     rows = []
     for rat, root in RATS:
         if only_rat and rat.lower() != only_rat.lower():
@@ -107,6 +112,7 @@ def audit(only_rat=None):
                 "parts": parts.get(sid) or None,
                 "pre_task_change": (rat == "Popper" and sid[:8] < POPPER_USABLE_FROM),
                 "in_sorting_scope": rat in SORTING_SCOPE,
+                "review_closed": sid in closed,
             })
     return rows
 
@@ -122,8 +128,20 @@ def queues(rows):
                                   if not r["in_sorting_scope"]
                                   and r["raw_on_z"] and not r["sorted"]],
         # Stage 2: sorted, but the tool that should have been built in the same
-        # cluster job is missing or half-built.
-        "needs_tool": [r for r in live if r["sorted"] and r["tool"] != "ready"],
+        # cluster job is missing or half-built. A session whose review Gil has
+        # already CLOSED and whose page is published is not waiting on anything --
+        # the tool did its job and the verdicts are on Z. The 20260915 concat is
+        # like that: 322 verdicts, page published, no tool files left on Z. Listing
+        # it as work made the queue claim three Shamir sessions needed tools when
+        # only one did, and a worklist that cries wolf stops being read.
+        "needs_tool": [r for r in live
+                       if r["sorted"] and r["tool"] != "ready"
+                       and not (r["review_closed"] and r["published"])],
+        # Reported separately: done, but the tool files are not on Z, so rebuilding
+        # it would need the session staged on RIS again. A backup gap, not a queue.
+        "page_without_tool_on_z": [r for r in live
+                                   if r["sorted"] and r["tool"] != "ready"
+                                   and r["review_closed"] and r["published"]],
         # Stage 3: tool complete on Z, but no page exists for Gil to open.
         "needs_publish": [r for r in live
                           if r["sorted"] and r["tool"] == "ready" and not r["published"]],
@@ -171,6 +189,9 @@ def main():
           % " and ".join(SORTING_SCOPE))
     block("needs_tool", "WAITING FOR A REVIEW TOOL (sorted already)",
           lambda r: "%s units, %s" % (r["n_units"], r["tool_why"]))
+    block("page_without_tool_on_z",
+          "REVIEW CLOSED, but the tool files are no longer on Z (backup gap, not work)",
+          lambda r: "%s units" % r["n_units"])
     block("needs_publish", "WAITING TO BE PUBLISHED (tool complete on Z)",
           lambda r: "%s units, %s" % (r["n_units"], r["tool_why"]))
     block("done", "DONE (sorted, tool ready, page published)",
