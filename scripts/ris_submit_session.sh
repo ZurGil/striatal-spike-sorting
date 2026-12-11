@@ -20,7 +20,11 @@
 # Th_learned=8, confirmed against kilosort.parameters.DEFAULT_SETTINGS -- so that the
 # 31 sessions are comparable by construction and no hand-tuned number has to be
 # defended later. The submit script is the right place for a batch-wide constant.
-# 20260901 and 20260910 were sorted at 9.2/7.0 and are therefore NOT batch-consistent.
+# 20260901_085606 and 20260911_100049 were sorted at 9.2/7.0 and are therefore NOT
+# batch-consistent. (This note said 20260910 until 2026-12-11; 20260910_095200 has
+# never been sorted at all, so the warning was pointing at the wrong session while
+# the one it meant went unnamed.) Gil decided on 2026-12-11 to re-sort both at the
+# batch defaults, so this note is a record of why, not a standing exception.
 #
 # WHY gain_to_uV IS AN ARGUMENT AND NOT A CONSTANT
 # ------------------------------------------------
