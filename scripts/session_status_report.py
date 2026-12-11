@@ -44,7 +44,9 @@ RATS = [("Popper", r"Z:\Gil\Popper"),
 
 # Review pages, per session. Not derivable from anything on disk -- a published
 # artifact's URL exists only where someone wrote it down, so here is where it is
-# written down.
+# written down. This is the FALLBACK only: a `url` in artifact_live_counts.json
+# wins, because that file is rewritten whenever a page is actually read. Prefer
+# putting a new URL there and leaving this table alone.
 ARTIFACTS = {
     "20261112_082028": "https://claude.ai/artifact/M54x4TFQzUXJZJWwMcycSG",
     "20260911_100049": "https://claude.ai/artifact/1WbhVoKjkHcovYVGujoV4E",
@@ -623,6 +625,13 @@ def main():
         r["live_merges"] = lv.get("merge_verdicts")
         r["live_trials"] = lv.get("trial_selections")
         r["review_finished"] = bool(lv.get("review_finished"))
+        # The URL belongs to whichever record was written most recently, and that is
+        # the live-counts JSON -- it is updated every time a page is read, while
+        # ARTIFACTS above is edited by hand and so goes stale silently. Popper's
+        # 20261117_084903 sat in the register as "no review page" for days for exactly
+        # that reason, with its URL sitting in the JSON the whole time.
+        if lv.get("url"):
+            r["artifact"] = lv["url"]
         # state last: it reads the fields above.
         r["state"], r["state_why"] = state_of(r, live_rows)
 

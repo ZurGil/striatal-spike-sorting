@@ -47,7 +47,7 @@ group column in `cluster_info.tsv`. A session can have one without the other.
 - 474 units, Kilosort thresholds 9.0 / 8.0
 - Bpod sync: **done** -- `synced`
 - review tool built on Z: `Z:\Gil\Popper\20261117_084903.rec\20261117_084903.kilosort\review\tool\build_20261202_1140` (2 builds kept) -- page yes, merge candidates yes, 19 raw-trace shard(s)
-- review page: **none built yet**
+- review page: https://claude.ai/artifact/BwNkkZPecxPv8295G7msxH
 - on Z: 309 unit verdicts (good 160, mua 144, noise 5), 72 merge verdicts (merge 62, separate 7, unsure 3), 12 trial selections
 - `Z:\Gil\Popper\20261117_084903.rec\20261117_084903.kilosort\review\verdicts`
 - verdicts applied into `cluster_info.tsv`: yes
