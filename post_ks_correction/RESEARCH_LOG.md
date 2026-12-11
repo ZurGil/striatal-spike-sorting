@@ -12266,3 +12266,56 @@ retyped by hand out of the artifact database, which no script can reach. Bounds 
 right but the vertex count was not independently confirmed, so both manifests now
 say it must be re-read from the database before `apply_reassignments.py` ever uses
 it. Nothing applies reassignments yet, so nothing is at risk today.
+
+## 2026-12-11 - 20261211_095548 archived, and a break I first denied
+
+Session 20261211_095548 (Popper): 3.95 h, 362.7 GB .rec, 643 GB with the
+export. trodesexport ran 13:58 -> 15:55. Copied to Z and verified (13 files,
+642.4 GB, identical lists and sizes, 11 files hashed whole, head+tail 256 MB
+matching on the .rec and probe1.dat), then F was cleared on Gil's instruction.
+F now holds 861 GB free with only 20261208_115928.rec left on it.
+
+### The break, and how I got it wrong first
+
+I reported this session as unbroken. It was not: one break, 141.977 s long,
+starting 1711.6 s (28.5 min) in. Gil corrected me.
+
+Two separate errors produced that claim, and both are worth naming:
+
+1. I read `timestampoffset.txt` as `0` and took it for evidence of no break.
+   That file reads `0` on 20261208 and 20261209, BOTH of which broke, exactly
+   as it does on 20261210, which did not. It carries no break information at
+   all. My own memory note had implied `timestampoffset` 0 plus zero Din8 gaps
+   was a conjunction worth checking; the first half is pure noise, and checking
+   it alone will report "no break" on a session that broke. Note corrected.
+
+2. I counted Din8 while trodesexport was still running. Trodes creates the DIO
+   files about one second into the export and fills them as it goes, so the
+   file held 24,573 of the eventual 844,602 pulses -- the opening 410 s of a
+   14,221 s session, which of course contained no gap because the break had
+   not been written yet. I had warned the camera session about this exact trap
+   in the same message in which I fell into it.
+
+The rule that already existed and should have been followed: never judge an
+exported Din before trodesexport exits. The only break detector is a gap in
+the Din8 rising-edge intervals on a FINISHED export.
+
+### The numbers, once the export had finished
+
+    block 1   100,078 pulses     43.5 s -> 1711.6 s    59.9946 Hz   0 suspect
+    break     141.977 s silence
+    block 2   744,524 pulses   1853.6 s -> 14263.5 s   59.9946 Hz   0 suspect
+
+844,602 complete high pulses against 853,122 frames the camera wrote, a
+shortfall of 8,520. The break holds 8,518 frames at 59.9946 Hz, so
+844,602 + 8,518 = 853,120 -- within 2 frames, 0.0002%. Exposure held at
+9.958 ms (std 0.014). The camera sat entirely inside Trodes' window
+(Trodes started 43.5 s early, 0.8 s spare at the end), so unlike 20261209
+no frames fell outside the recording; the whole shortfall is the break.
+
+### Re-sort progress
+
+20260901_085606 uploaded and verified to scratch at 13:48 (508 GiB, 49 min).
+Jobs ks4wf_20260901_085606 and postks_20260901_085606 submitted, PEND.
+20260911_100049 stages when a slot frees; the serial pipeline holds the
+<=2-on-scratch rule.
