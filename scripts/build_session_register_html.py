@@ -348,12 +348,30 @@ def tool_cell(r):
     if missing:
         return (chip("partial", "c-partial")
                 + '<br><span class="rat">no %s</span>' % esc(", ".join(missing)))
+    # Gil's standing ask (2026-12-11): every sorted session should carry a link to
+    # its review tool here. So when the tool is complete AND published, the chip
+    # itself is that link. When it is complete but unpublished there is nothing for
+    # him to click, and the cell has to say that rather than a bare "yes" -- 20261118
+    # sat as a green "yes" for a fortnight with no page behind it.
     if t.get("layout") == "legacy":
-        return (chip("yes", "c-ok") + '<br><span class="rat">pre-build layout '
-                '&middot; traces in the page db</span>')
-    return (chip("yes", "c-ok")
-            + '<br><span class="rat">%s &middot; %s trace shards</span>'
-            % (esc(t.get("build") or "?"), t.get("raw_shards")))
+        note = "pre-build layout &middot; traces in the page db"
+    else:
+        note = "%s &middot; %s trace shards" % (esc(t.get("build") or "?"),
+                                                t.get("raw_shards"))
+    url = r.get("artifact")
+    if url:
+        return ('<a href="%s" target="_blank" rel="noopener">%s</a>'
+                '<br><span class="rat">%s</span>'
+                % (esc(url), chip("open tool", "c-ok"), note))
+    if r.get("superseded_by"):
+        # A part of a joined recording must NEVER get its own page -- publishing one
+        # would put a second set of unit ids for the same day in front of Gil. The
+        # tool on Z is a leftover from before the join, not work that is waiting.
+        return (chip("superseded", "c-partial")
+                + '<br><span class="rat">%s &middot; the joint sort carries the '
+                'page</span>' % note)
+    return (chip("built, no page", "c-partial")
+            + '<br><span class="rat">%s &middot; needs publishing</span>' % note)
 
 
 def row_html(r):
@@ -411,6 +429,22 @@ def detail_html(r):
         bits.append('<li>Review page: <a href="%s" target="_blank" rel="noopener">'
                     'unit review tool</a> &mdash; opens with the verdicts already '
                     'in it</li>' % esc(r["artifact"]))
+    elif r.get("review_tool") and r.get("superseded_by"):
+        bits.append('<li>A review tool from before the join is still on Z, but this '
+                    'row is superseded by <span class="path">%s</span> and must never '
+                    'get its own page &mdash; two pages for one day would mean two '
+                    'sets of unit ids.</li>' % esc(r["superseded_by"]))
+    elif r.get("review_tool"):
+        bits.append('<li>Review tool is <b>built on Z but not published</b>, so there '
+                    'is no page to open. It is complete &mdash; <span class="path">%s'
+                    '</span> &mdash; and publishing it is one step.</li>'
+                    % esc(r["review_tool"].get("path") or "?"))
+    elif r["n_units"] and not r.get("superseded_by"):
+        bits.append('<li><b>No review tool.</b> It should have been built on the '
+                    'cluster in the same job as the sort; that it is missing means the '
+                    'build step did not run. Rebuilding needs the session staged on '
+                    'RIS again, because the tool reads the raw <span class="path">.dat'
+                    '</span>.</li>')
     bits.append(modulation_block(r))
     for name, url in (r["tools"] or []):
         bits.append('<li>%s: <a href="%s">%s</a></li>' % (esc(name), esc(url), esc(url)))
