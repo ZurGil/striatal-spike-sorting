@@ -195,7 +195,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 0,
       "z_tally": {},
       "z_merges": 0,
@@ -261,7 +261,7 @@
       "thresholds": "9.2 / 7.0",
       "artifact": "https://claude.ai/artifact/1WbhVoKjkHcovYVGujoV4E",
       "tools": [],
-      "verdicts_dir": null,
+      "verdicts_dir": "Z:\\Gil\\Shamir_1\\20260911_100049.rec\\20260911_100049.kilosort\\review\\verdicts",
       "review_tool": {
         "build": "20261211_1117",
         "layout": "build",
@@ -278,13 +278,20 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
-      "z_verdicts": 0,
-      "z_tally": {},
-      "z_merges": 0,
-      "z_merge_tally": {},
-      "z_trials": 0,
-      "synced": false,
+      "bpod_files": 53,
+      "z_verdicts": 264,
+      "z_tally": {
+        "mua": 152,
+        "good": 112
+      },
+      "z_merges": 40,
+      "z_merge_tally": {
+        "merge": 37,
+        "unsure": 2,
+        "separate": 1
+      },
+      "z_trials": 7,
+      "synced": true,
       "ks_folder": "kilosort4",
       "sync_check": [
         {
@@ -295,13 +302,13 @@
           "n_bpod_events": 23153,
           "holdout_median_ms": 7.275957614183426e-09,
           "holdout_max_ms": 32.71913739172305,
-          "linear_median_resid_ms": 142.2152387103779,
-          "linear_max_resid_ms": 606.0722367838025,
+          "linear_median_resid_ms": 142.2152387249298,
+          "linear_max_resid_ms": 606.0722367692506,
           "method": "local_interpolation",
           "n_trials": 1023,
           "n_trials_valid": 1023,
           "gaps": 0,
-          "trials_over_gap": null,
+          "trials_over_gap": 0,
           "verdict": "pass"
         }
       ],
@@ -328,12 +335,12 @@
       ],
       "snapshots": [],
       "modulation": null,
-      "live_verdicts": 0,
-      "live_merges": 0,
-      "live_trials": 0,
-      "review_finished": false,
-      "state": "NOT REVIEWED",
-      "state_why": "the page is open and empty"
+      "live_verdicts": 264,
+      "live_merges": 40,
+      "live_trials": 7,
+      "review_finished": true,
+      "state": "SAVED, REVIEW CLOSED",
+      "state_why": "Gil called this review finished: 264 of 466 units carry a verdict, all of them on Z; the other 202 were left on their automatic label"
     },
     {
       "rat": "Shamir",
@@ -361,7 +368,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 264,
       "z_tally": {
         "mua": 127,
@@ -442,7 +449,7 @@
       "bpod_synced": [
         "synced_from_concat"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 322,
       "z_tally": {
         "good": 161,
@@ -555,7 +562,7 @@
         "SUPERSEDES: The standalone sort of 20260915_103710 (LSF 741761, 447 units, review tool https://claude.ai/artifact/QreYaMjGtujiE17m2k9zXf) covers only part 2 and has no verdicts in it, so nothing hand-made is lost by replacing it. It stays on Z as a second opinion; the joint sort's unit ids do not correspond to its."
       ],
       "bpod_synced": [],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 322,
       "z_tally": {
         "good": 161,
@@ -697,7 +704,7 @@
       "joins": null,
       "provenance": [],
       "bpod_synced": [],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 0,
       "z_tally": {},
       "z_merges": 0,
@@ -773,7 +780,7 @@
       "bpod_synced": [
         "synced_from_concat"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 322,
       "z_tally": {
         "good": 161,
@@ -892,7 +899,7 @@
         "synced_20261021_superseded_20261116",
         "synced_NEWFIX"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 344,
       "z_tally": {
         "mua": 180,
@@ -1050,7 +1057,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 363,
       "z_tally": {
         "mua": 208,
@@ -1140,7 +1147,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 341,
       "z_tally": {
         "mua": 193,
@@ -1230,7 +1237,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 266,
       "z_tally": {
         "mua": 126,
@@ -1347,7 +1354,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 341,
       "z_tally": {
         "mua": 152,
@@ -1465,7 +1472,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 403,
       "z_tally": {
         "good": 204,
@@ -1583,7 +1590,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 371,
       "z_tally": {
         "mua": 178,
@@ -1693,7 +1700,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 426,
       "z_tally": {
         "noise": 23,
@@ -1784,7 +1791,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 434,
       "z_tally": {
         "good": 235,
@@ -1875,7 +1882,7 @@
       "bpod_synced": [
         "synced"
       ],
-      "bpod_files": 52,
+      "bpod_files": 53,
       "z_verdicts": 411,
       "z_tally": {
         "good": 258,

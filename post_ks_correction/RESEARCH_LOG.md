@@ -12193,3 +12193,76 @@ review is CLOSED with 322 verdicts and its page is published; the only thing mis
 the tool files on Z. That is a backup gap — rebuilding it would need the session staged on
 RIS again — not work waiting. It now has its own line, and the Shamir queue reads 1
 session instead of 2. A worklist that cries wolf stops being read.
+
+## 2026-12-11 — 20260911_100049 reviewed, synced, and why it looked different
+
+Gil finished the verdicts for `20260911_100049` and asked, before anything else,
+whether the session was really Shamir's at all — it had looked different to him in
+the review tool — and whether the Kilosort parameters matched the rest.
+
+**It is Shamir_1, five independent ways.** The Bpod file the pipeline matched on
+its own is `Shamir01_Dual2AFC_nat_Sep11_2026_Session1.mat`, so the behaviour rig
+wrote the subject itself. `rat_metadata.rat_id` says `Shamir_1`, probe serial
+19108309381. The `.rec` header carries headstage serial `01803 00185`, the same as
+every other Shamir recording. And the channel map hashes to `1ca85db4f7db` — byte
+for byte the map of all twelve other mapped Shamir sessions.
+
+**The parameters, though, do not match, and that is a real finding.** This session
+was sorted on this PC on 14 September, out of `F:/Gil/Shamir/`, before the RIS
+pipeline existed:
+
+| | 20260911_100049 | the rest of the block |
+|---|---|---|
+| Kilosort | 4.1.7 | 4.0.24 |
+| `Th_universal` | **9.2** | 9.0 |
+| `Th_learned` | **7.0** | 8.0 |
+
+Only `20260901_085606` shares those thresholds; it is the other early local sort.
+Every scalar op apart from the two thresholds is identical across the batch.
+
+The thresholds show up in the yield, and a clean control says it is the thresholds
+and not the Kilosort version. `20260911` gives 141 good of 466 (30.3%) and
+`20260901` gives 109 of 352 (31.0%) — the two 9.2/7.0 sorts. `20260916_110311` was
+*also* sorted locally on *also* 4.1.7, but at 9.0/8.0, and lands at 39.6%, in line
+with the eleven cluster sorts at 41–53%. A stricter detection threshold with a
+looser template-match threshold yields more clusters Kilosort will not call good.
+
+Gil's own labels lean the other way: he called 42.4% of what he judged good against
+a 30% automatic rate, the widest gap of any session — he was rescuing units the
+sort had downgraded. **Consequence for the tracking work:** this session's unit
+population is not comparable with the standard batch, so joining it to the
+cross-session matching wants a re-sort at 9.0/8.0 first. Flagged, not done.
+
+**The sync, and a landmine it found.** 264 of 466 units judged (152 mua, 112 good,
+no noise at all), 40 pairs decided (37 merge, 2 unsure, 1 separate) collapsing into
+21 merge groups, 7 stability windows, 1 reassignment region. Every id checked out
+as a real cluster, and the three merge members carrying no verdict (258, 317, 442)
+are all automatic-mua folded into good units, so nothing conflicted.
+
+The pipeline then died in the Bpod loader on `No module named 'numpy._core.numeric'`
+— the cached `.pkl` beside the `.mat` on Z had been pickled under numpy 2.x and this
+env runs 1.26.4. Checking all fifteen caches on Z showed **exactly two unreadable**,
+Sep 01 and Sep 11: the same two early sessions, cached in the same era. Both were
+moved aside as `.numpy2_stale_20261211` rather than deleted, since the `.mat`
+sources are intact and the loader rebuilds from them. Sep 01 would have hit the
+same wall whenever it came up.
+
+One trap worth recording: re-running `python -m sync_pipeline.process_session` from
+the agent repo **exits 0 without doing anything** — the module is not importable
+there, and `ModuleNotFoundError` on the module *spec* does not set a failing exit
+code. It has to run with `D:\Gil` as the working directory. An exit code of 0 from
+that invocation means nothing on its own; check that `synced/` actually has new
+timestamps.
+
+Final state: `units.parquet` has 428 rows, 83 good, 21 merged, 7 carrying a window
+selection. The 83 reconciles exactly — 112 good in `cluster_info.tsv`, less 48 good
+parents swallowed by merges, plus the 19 merge groups that came out good. The
+`needs_review` sync status is the batch-wide linear-fit flag, superseded by local
+interpolation; at 142 ms median residual and 33 ms worst held-out error this session
+is the second cleanest of the thirteen.
+
+The reassignment polygon (16 dots of unit 302 into 304, 125 vertices) had to be
+retyped by hand out of the artifact database, which no script can reach. Bounds look
+right but the vertex count was not independently confirmed, so both manifests now
+say it must be re-read from the database before `apply_reassignments.py` ever uses
+it. Nothing applies reassignments yet, so nothing is at risk today.

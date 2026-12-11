@@ -1,11 +1,13 @@
 {
  "20260911_100049": {
-  "_note": "Review tool published and live; no verdict saved in it yet.",
-  "merge_verdicts": 0,
-  "read_at": "2026-12-04T11:39:00-06:00",
-  "trial_selections": 0,
+  "_note": "264 of 466 units judged (152 mua, 112 good, no noise); 202 left on their automatic label. 40 pairs -> 21 merge groups. Dumped and synced 2026-12-11; one reassignment region not applied.",
+  "merge_verdicts": 40,
+  "read_at": "2026-12-11T12:35:00-06:00",
+  "reassignments": 1,
+  "review_finished": true,
+  "trial_selections": 7,
   "url": "https://claude.ai/artifact/1WbhVoKjkHcovYVGujoV4E",
-  "verdicts": 0
+  "verdicts": 264
  },
  "20260914_122553": {
   "_note": "Gil reported this review finished on 2026-11-17. 264 of 454 units carry a verdict (137 good, 127 mua, no noise); the 190 without keep their automatic label. Dumped, synced and verified the same day.",

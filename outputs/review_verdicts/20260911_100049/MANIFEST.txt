@@ -1,0 +1,26 @@
+VERDICT DUMP -- 20260911_100049
+written 2026-12-11T12:39:00 from the review tool's live database
+source  (not recorded -- pass --source next time)
+        collections verdicts, merge_verdicts, trial_selections, reassignments
+
+unit verdicts       264   {'mua': 152, 'good': 112}
+merge verdicts       40   {'merge': 37, 'unsure': 2, 'separate': 1}
+trial selections      7
+reassignments         1   304_1797011316548 302->304 16 dots
+
+sha256                                                            file
+891b4b28bd968983230d820520f2a028067b6f864126580e9cfb7a7e19c379bc  verdicts.json  15894 bytes
+80288f44502e70eba2c2fe8f49d78ef71770fc22e0420379838345bc918a1413  merge_verdicts.json  14929 bytes
+d438d90ebf025340c0365d7db56a4fbf9d6ead1310e4d8ad674c00bcd40829e2  trial_selections.json  3292 bytes
+d44e4c0152b526a6f02e9425bfe2c99eac404fc4562ffe77589264c688c1be9c  reassignments.json  6088 bytes
+3318d4ba5aafede77e151fb102a60b604459b21506614b75be3b1ac76d79ff3a  manual_verdicts.csv  5875 bytes
+
+REASSIGNMENT POLYGON WAS HAND-TRANSCRIBED -- 2026-12-11
+The one reassignments document (304_1797011316548: 16 dots of unit 302 moved into
+unit 304, drawn on pc1 vs ptp across all 10 windows) was read out of the artifact
+database and retyped into this dump, because the database is reachable only through
+Claude's artifact tooling and not by a script. 125 vertices were transcribed and the
+x/y bounds look right, but the vertex count was not independently confirmed against
+the database. Nothing applies reassignments yet. Before apply_reassignments.py ever
+touches this one, re-read the document from the artifact database and use that copy,
+not this file -- a dropped vertex would silently change which spikes move.

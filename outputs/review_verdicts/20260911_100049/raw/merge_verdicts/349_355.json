@@ -1,0 +1,1 @@
+{"decided_at": 1797012946847, "dip_poisson_p": 0.01063086200662687, "dip_ratio": 0.7346938775510204, "dip_ratio_far_flank": 0.9172, "note": "", "pair_id": "349_355", "quality_label": "good", "spike_clusters_sha1": "9d49c04b166058ab0d7813402d1735a68ea18e5e", "unit_a": 349, "unit_b": 355, "verdict": "merge", "waveform_corr": 0.9408}
