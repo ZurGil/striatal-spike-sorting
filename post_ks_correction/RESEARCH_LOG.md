@@ -12070,3 +12070,80 @@ modal one. The camera's own clock runs 90 ppm slow against Trodes' 30 kHz, stead
 Those camera-side figures come from the camera session's report, not from a file I can
 read here: the video is still only on the camera PC, like the five earlier sessions.
 The Din8 side above is measured directly from Z.
+
+## 2026-12-11 — the 2 December scatter fix was never on the cluster
+
+Gil asked for the outstanding review tools to be rebuilt "with the latest most
+updated version (which should be one on the cluster as well)". Checking that second
+clause is what mattered.
+
+### The cluster was running nine-day-old code
+
+Hashed all 23 scripts in `/storage2/fs1/akepecs/Active/Gil_Zur/code` against the repo.
+Twenty-one matched. `ris_run_postks.sh` and `ris_submit_postks.sh` did not, and the
+difference was substantive: **the cluster's pipeline had no STEP 6c** — zero matches for
+`build_cluster_windows`. Commit `bc17051` landed 2 December and was never deployed.
+
+`build_cluster_windows.py` itself *was* identical on the cluster. Nothing called it.
+
+So every sort run since 2 December would have produced a review tool with precisely the
+defect that commit was written to fix: the scatter falls back to step 6a's single pooled
+120 s chunk, whose points carry no unit label and no window, giving no window
+checkboxes, no `n_own`/`n_other`/`n_noise` counts, and a legend reading *"unit null"* for
+every neighbour. That is the bug Gil found in 20261117_084903 on 2 December.
+
+Deployed both files with `dd | ssh compute1 "cat > …"` — the method this project already
+uses, not scp — after backing up the cluster's copies as `*.bak_20261211_1101`. Verified
+by sha256 both ways; the cluster now declares `STEP 6c/11` between 6b and 7.
+
+### Which tools on Z actually carry the fix
+
+Only one. Dated against the fix's 2026-12-02 11:16 commit time:
+
+| session | tool built | review |
+|---|---|---|
+| 20261117_084903 | 2026-12-02 11:40 | closed — **post-fix** |
+| **20260911_100049** | 2026-11-24 09:29 | **open — pre-fix** |
+| 20261118_090757 | 2026-11-25 09:30 | open — pre-fix |
+| the other 12 | 17–24 Nov, or legacy | closed — pre-fix |
+
+The closed reviews stand; Gil judged those units and the verdicts are on Z. The one that
+had to be fixed before he opens it is 20260911_100049.
+
+### Popper had no channel maps, and that is a second cluster leak
+
+`build_cluster_windows.py` refused on both Popper sessions: no
+`<sid>_custom_neuropixels_map.json`. Every Shamir session has one, and so does
+20261117_084903; 20261118_090757 and 20261124_125219 never got theirs. The cluster
+derives the map from the session's own `channelmap_probe1.dat` and does not copy it home.
+
+Regenerated both with `make_probe_maps_batch.py`, which stages locally instead of writing
+into Z unattended. **The control that makes them trustworthy:** regenerating
+20261117_084903's map from its `channelmap_probe1.dat` reproduces the map its sort
+actually used — `chanMap`, `xc`, `yc`, `kcoords`, `n_chan` all equal, field for field. So
+the derivation is exact rather than plausible. All 16 Popper sessions share one geometry,
+620–4440 µm, map B, consistent with their dates. Copied to Z only after that passed, and
+never over an existing file.
+
+### 20260911_100049 rebuilt and republished
+
+`build_cluster_windows.py` read 213.6 min of `probe1.dat` straight off Z in 996 s — ten
+120 s windows, a PCA basis for **257 of 257** peak channels, ~30,000 points kept per
+window, **466 of 466 units** with points. No RIS staging needed: the three sessions that
+still needed tools already had every other raw-bound output sitting in `outputs/`.
+
+Run at `BelowNormal` priority throughout, because Trodes was recording
+`20261211_095548` live. CPU stayed at 35–43 % of 16 cores and the recording grew
+normally; the reads come off Z over SMB while Trodes writes to F locally, so the two do
+not contend for a disk.
+
+Rebuilt tool: `build_20261211_1117` on Z, 4.17 MiB page, 2908 of 2908 co-located pairs
+analysed, **windowed clouds yes**, all checks passed. Republished to the existing url
+`1WbhVoKjkHcovYVGujoV4E` in two parts (39 data files exceed the 64 MiB per-call limit),
+which preserves the verdict database. All 40 files verified served; every data file is
+byte-identical to its local copy.
+
+One thing worth recording so it is not mistaken for corruption later: the served
+`index.html` is **546 bytes larger** than the file published. The register's page shows
+exactly the same +546, so it is the platform's publish-time wrapper, not a difference in
+content.
