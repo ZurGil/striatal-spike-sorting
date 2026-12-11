@@ -125,6 +125,16 @@ CSS = """
   .c-alert { background: var(--chip-alert); color: var(--alert); }
   .c-sup { background: transparent; color: var(--ink-3);
            border: 1px solid var(--rule-strong); font-weight: 400; }
+  /* The review-tool link. It lived inside a .chip, which set its own colour and
+     carried no underline, so a published tool looked exactly like a green status
+     badge and Gil asked twice for a link that was already there. It now reads as
+     a link: accent colour, underlined, with an arrow. */
+  a.toollink { display: inline-block; font-family: var(--mono); font-size: 12.5px;
+               font-weight: 600; color: var(--accent); text-decoration: underline;
+               text-decoration-thickness: 1px; text-underline-offset: 2px;
+               white-space: nowrap; }
+  a.toollink:hover { background: var(--chip-ok); text-decoration-thickness: 2px; }
+  a.toollink .arrow { font-weight: 400; padding-left: 2px; }
   .bar { position: relative; height: 5px; width: 96px; background: var(--rule); overflow: hidden; }
   .bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
   .detail { border-top: 1px solid var(--rule); padding: 17px 0; }
@@ -360,9 +370,9 @@ def tool_cell(r):
                                                 t.get("raw_shards"))
     url = r.get("artifact")
     if url:
-        return ('<a href="%s" target="_blank" rel="noopener">%s</a>'
-                '<br><span class="rat">%s</span>'
-                % (esc(url), chip("open tool", "c-ok"), note))
+        return ('<a class="toollink" href="%s" target="_blank" rel="noopener">'
+                'open review tool<span class="arrow">&#8599;</span></a>'
+                '<br><span class="rat">%s</span>' % (esc(url), note))
     if r.get("superseded_by"):
         # A part of a joined recording must NEVER get its own page -- publishing one
         # would put a second set of unit ids for the same day in front of Gil. The
@@ -503,7 +513,7 @@ def main():
            '<h2>Sorted sessions</h2>',
            '<div class="scroll"><table><thead><tr>'
            '<th>Rat</th><th>Sort</th><th>Units</th><th>Th&nbsp;u/l</th>'
-           '<th>Tool<br>ready</th><th>Judged</th>'
+           '<th>Review<br>tool</th><th>Judged</th>'
            '<th>Progress</th><th>Good</th><th>MUA</th><th>Noise</th><th>Merges</th>'
            '<th>Windows</th><th>On&nbsp;Z</th><th>Verdicts<br>applied</th>'
            '<th>Bpod<br>synced</th><th>Sync<br>check</th><th>Catch<br>trials</th>'
