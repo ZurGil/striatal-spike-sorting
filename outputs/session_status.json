@@ -98,7 +98,7 @@
       "row_id": "20261118_090757",
       "n_units": 465,
       "thresholds": "9.0 / 8.0",
-      "artifact": null,
+      "artifact": "https://claude.ai/artifact/6Tmu6dAZuW4bEFqVJ2Tuy5",
       "tools": [],
       "verdicts_dir": null,
       "review_tool": {
@@ -127,12 +127,12 @@
       "catch": [],
       "snapshots": [],
       "modulation": null,
-      "live_verdicts": null,
+      "live_verdicts": 0,
       "live_merges": null,
       "live_trials": null,
       "review_finished": false,
       "state": "NOT REVIEWED",
-      "state_why": "no verdicts anywhere"
+      "state_why": "the page is open and empty"
     },
     {
       "rat": "Popper",
@@ -227,7 +227,7 @@
       "row_id": "20261124_125219",
       "n_units": 503,
       "thresholds": "9.0 / 8.0",
-      "artifact": null,
+      "artifact": "https://claude.ai/artifact/Vybaizbts5BLDpyw4x8cnY",
       "tools": [],
       "verdicts_dir": null,
       "review_tool": {
@@ -256,12 +256,12 @@
       "catch": [],
       "snapshots": [],
       "modulation": null,
-      "live_verdicts": null,
+      "live_verdicts": 0,
       "live_merges": null,
       "live_trials": null,
       "review_finished": false,
       "state": "NOT REVIEWED",
-      "state_why": "no verdicts anywhere"
+      "state_why": "the page is open and empty"
     },
     {
       "rat": "Shamir",

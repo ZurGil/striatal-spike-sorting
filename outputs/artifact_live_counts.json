@@ -138,6 +138,13 @@
   "url": "https://claude.ai/artifact/BwNkkZPecxPv8295G7msxH",
   "verdicts": 309
  },
+ "20261118_090757": {
+  "_note": "published 2026-12-13 from build_20261211_1135, 40 files, 19+19 shards, 3118 pairs",
+  "review_finished": false,
+  "units": 465,
+  "url": "https://claude.ai/artifact/6Tmu6dAZuW4bEFqVJ2Tuy5",
+  "verdicts": 0
+ },
  "20261119_084707": {
   "_note": "Published 2026-12-13 from the cluster build build_20261213_0219. First Popper session whose post-KS run completed ALL eleven steps -- the session timeline and merge panel are present, which they were not on 20261117 or 20261118. No verdicts yet.",
   "merge_verdicts": 0,
@@ -156,6 +163,13 @@
   "review_finished": false,
   "units": 452,
   "url": "https://claude.ai/artifact/KpJE4c9wYsTUfGZFErrtD9",
+  "verdicts": 0
+ },
+ "20261124_125219": {
+  "_note": "published 2026-12-13 from build_20261211_1135, 44 files, 21+21 shards, 3810 pairs",
+  "review_finished": false,
+  "units": 503,
+  "url": "https://claude.ai/artifact/Vybaizbts5BLDpyw4x8cnY",
   "verdicts": 0
  },
  "_checked": "2026-12-13T09:52:49-06:00",

@@ -17,6 +17,9 @@ set -u
 
 CODE=/storage2/fs1/akepecs/Active/Gil_Zur
 SCRATCH=/scratch1/fs1/akepecs/zur
+ZPOPPER=/z/Gil/Popper
+ZSHAMIR=/z/Gil/Shamir_1
+PYEXE=C:/Users/Adam/anaconda3/envs/phy2_ky/python.exe
 PROBLEMS=0
 
 note() { printf '%s\n' "$*"; }
@@ -103,19 +106,54 @@ fi
 # 3. A postks run that reported "Successfully completed" can still have failed steps.
 note ""
 note "--- 3. post-KS runs with failed steps ---"
-RECENT=$(rssh "ls -t $CODE/logs/postks_*.out 2>/dev/null | head -6")
+# It used to read the 6 most recent logs, which is how 20261118_090757 went
+# unnoticed for three weeks -- it had slipped out of that window. Every log now.
+# And a step that failed on the cluster is NOT by itself a gap: a rebuild run
+# here afterwards fills it, and then the published build carries the data. So
+# each flagged session is checked against the build that actually shipped, and
+# only a build still missing the data is raised as a problem. A check that
+# cries wolf stops being read.
+RECENT=$(rssh "ls -t $CODE/logs/postks_*.out 2>/dev/null")
 if [ -z "$RECENT" ]; then note "  no postks logs"; else
-  any=0
+  any=0; nlog=0
   for L in $RECENT; do
+    nlog=$((nlog + 1))
     base=$(basename "$L")
     nf=$(rssh "grep -o '[0-9]* STEP(S) FAILED' '$L' 2>/dev/null | head -1 | cut -d' ' -f1")
-    if [ -n "$nf" ] && [ "$nf" != "0" ]; then
-      flag "$base reports $nf failed step(s)"
-      rssh "grep '^  \\* STEP' '$L' 2>/dev/null | sed 's/ -- re-run.*//' | sed 's/^/       /'"
+    [ -n "$nf" ] && [ "$nf" != "0" ] || continue
+    sid=$(printf '%s' "$base" | sed 's/^postks_//; s/_[0-9]*\.out$//')
+    steps=$(rssh "grep '^  \\* STEP' '$L' 2>/dev/null | sed 's/ -- re-run.*//'")
+    # Three outcomes, not two. A step failing on the cluster is only a real gap
+    # if the data never reached Gil: a rebuild run here afterwards fills it.
+    covered=no; haveb=no
+    for root in "$ZPOPPER" "$ZSHAMIR"; do
+      b=$(ls -d "$root/$sid.rec/$sid.kilosort/review/tool/build_"* 2>/dev/null | tail -1)
+      [ -n "$b" ] || continue
+      haveb=yes
+      mc=$(stat -c %s "$b/merge_candidates.json" 2>/dev/null || echo 0)
+      tl=$(stat -c %s "outputs/session_timeline_$sid.json" 2>/dev/null || echo 0)
+      [ "$mc" -gt 1000 ] && [ "$tl" -gt 1000 ] && covered=yes
+    done
+    # sessions built before the sharded builder have no build_* dir at all, and
+    # saying their build is "missing the data" would be a lie -- they have no
+    # build to miss it. A published page is what matters for those.
+    page=$("$PYEXE" -c "import json,sys
+d=json.load(open('outputs/artifact_live_counts.json'))
+e=d.get(sys.argv[1])
+print((e.get('url') if isinstance(e,dict) else e) or '')" "$sid" 2>/dev/null)
+    if [ "$covered" = yes ]; then
+      note "  $sid: $nf step(s) failed on the cluster, but the build that shipped"
+      note "       carries the data -- a rebuild here already covered it"
+    elif [ "$haveb" = no ] && [ -n "$page" ]; then
+      note "  $sid: $nf step(s) failed, and there is no build_* dir on Z -- this one"
+      note "       predates the sharded builder; its page is published at $page"
+    else
+      flag "$sid reports $nf failed step(s) and nothing carrying the data reached Gil"
+      printf '%s\n' "$steps" | sed 's/^/       /'
       any=1
     fi
   done
-  [ "$any" = 0 ] && note "  none in the 6 most recent runs"
+  [ "$any" = 0 ] && note "  no uncovered failures in $nlog postks log(s)"
 fi
 
 # 4. Scratch should hold at most 2 sessions and should not hold a finished one.
