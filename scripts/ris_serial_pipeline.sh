@@ -59,14 +59,48 @@ done
 [ -n "$QUEUE" ] || { echo "usage: $0 --rat <rat> --queue <file> [--once]"; exit 2; }
 [ -f "$QUEUE" ] || { echo "no such queue file: $QUEUE"; exit 2; }
 
+# The rat is resolved PER SESSION by asking Z which folder holds the recording,
+# not taken from --rat. A queue may mix rats, and taking it from the run would file
+# one rat's sort under another rat's folder on Z -- fetch_to_z, verify_on_z and the
+# review build all hang off ZROOT. --rat survives only as the fallback for a session
+# with no folder on Z yet, and as the default for the usage message.
 case "$RAT" in
-  Shamir) ZROOT="/z/Gil/Shamir_1" ;;
-  Popper) ZROOT="/z/Gil/Popper" ;;
-  Begin)  ZROOT="/z/Gil/Begin_1" ;;
+  Shamir) RAT_FALLBACK="Shamir" ;;
+  Popper) RAT_FALLBACK="Popper" ;;
+  Begin)  RAT_FALLBACK="Begin" ;;
   *) echo "unknown rat $RAT"; exit 2 ;;
 esac
+
+zroot_of() {   # rat name -> its folder on Z
+  case "$1" in
+    Shamir) echo "/z/Gil/Shamir_1" ;;
+    Popper) echo "/z/Gil/Popper" ;;
+    Begin)  echo "/z/Gil/Begin_1" ;;
+    *) return 2 ;;
+  esac
+}
+
+# Which rat does this session belong to? Probe Z; never assume, and refuse to guess
+# if two rats somehow claim the same id.
+ratname_for() {
+  local sid="$1" hits="" r
+  for r in Shamir Popper Begin; do
+    [ -d "$(zroot_of "$r")/$sid.rec" ] && hits="$hits $r"
+  done
+  set -- $hits
+  case $# in
+    1) echo "$1"; return 0 ;;
+    0) return 1 ;;
+    *) return 2 ;;
+  esac
+}
+
+RAT_NAME="$RAT_FALLBACK"
+ZROOT="$(zroot_of "$RAT_FALLBACK")"
 SCRATCH="/scratch1/fs1/akepecs/zur"
 RESULTS="/storage2/fs1/akepecs/Active/Gil_Zur/kilosort4"
+CODE="/storage2/fs1/akepecs/Active/Gil_Zur/code"
+CODE_LOGS="/storage2/fs1/akepecs/Active/Gil_Zur/logs"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOGDIR="$HERE/outputs"
 LOG="$LOGDIR/ris_serial_pipeline.log"
@@ -251,6 +285,12 @@ cycle() {
 
   # 1. finish anything that is done
   for sid in $staged; do
+    if RAT_NAME=$(ratname_for "$sid"); then
+      ZROOT="$(zroot_of "$RAT_NAME")"
+    else
+      say "  $sid: no single rat on Z owns this id -- not touching it"
+      continue
+    fi
     local nj
     nj=$(jobs_for "$sid"); nj=${nj:-0}
     if [ "$nj" != "0" ]; then
@@ -260,9 +300,35 @@ cycle() {
     local rr
     rr=$(results_ready "$sid")
     if [ "$rr" != "yes" ]; then
-      say "  $sid: no LSF job but the results are incomplete on storage2."
-      say "         Not purging, not restaging. Read the job log before trusting this:"
-      say "         tail -40 /storage2/fs1/akepecs/Active/Gil_Zur/logs/postks_${sid}_*.out"
+      # No job alive and no results: the run died. This used to stall silently and
+      # for a long time. On 2026-12-11 a transient `docker pull` timeout killed
+      # ks4wf for 20260901_085606 after 65 s; its dependent postks job then sat PEND
+      # forever because the dependency could never be satisfied; jobs_for counted
+      # that PEND job as "still running"; and the pipeline waited 29 h holding 234 GB
+      # of scratch and blocking the queue without ever saying anything was wrong.
+      #
+      # So: name the failure, and retry ONCE. A transient registry or node failure is
+      # the common case and a resubmit costs nothing -- the data is already staged, so
+      # this is a resubmit, not a 233 GB re-upload. A marker file bounds it to one
+      # attempt so a real fault cannot loop.
+      local why marker
+      why=$(rssh "tail -3 ${CODE_LOGS}/ks4wf_${sid}_*.err 2>/dev/null | tr -d '\r' | grep . | tail -1" | tail -1)
+      say "  $sid: FAILED on the cluster -- no LSF job alive, no results on storage2."
+      [ -n "$why" ] && say "         last stderr line: $why"
+      marker="$LOGDIR/.resubmitted_$sid"
+      if [ -f "$marker" ]; then
+        say "         already resubmitted once ($(cat "$marker")) -- not trying again."
+        say "         This one needs a human. Read the log:"
+        say "           ssh compute1 tail -40 ${CODE_LOGS}/ks4wf_${sid}_*.out"
+        continue
+      fi
+      date "+%Y-%m-%d %H:%M:%S" > "$marker"
+      say "         resubmitting once (data still staged, so no re-upload)"
+      if rssh "bash ${CODE}/ris_submit_all.sh $sid" >>"$LOG" 2>&1; then
+        say "         resubmitted -- next cycle will see its jobs."
+      else
+        say "         RESUBMIT FAILED -- read $LOG."
+      fi
       continue
     fi
     say "  $sid: done on the cluster -- bringing results home to Z"
@@ -291,7 +357,10 @@ cycle() {
     case "$sid" in \#*) continue ;; esac
     echo "$staged" | grep -qx "$sid" && continue
     # already sorted and home? then it is not a candidate
-    if [ -f "$ZROOT/$sid.rec/$sid.kilosort/kilosort4/spike_clusters.npy" ]; then
+    local zr rn
+    rn=$(ratname_for "$sid") || rn="$RAT_FALLBACK"
+    zr="$(zroot_of "$rn")"
+    if [ -f "$zr/$sid.rec/$sid.kilosort/kilosort4/spike_clusters.npy" ]; then
       continue
     fi
     next="$sid"; break
@@ -301,7 +370,10 @@ cycle() {
     return 0
   fi
   say "  room for one more -- staging $next"
-  bash "$HERE/scripts/ris_upload_batch.sh" --rat "$RAT" --submit "$next" 2>&1 \
+  local nextrat
+  nextrat=$(ratname_for "$next") || nextrat="$RAT_FALLBACK"
+  say "  ($next belongs to $nextrat)"
+  bash "$HERE/scripts/ris_upload_batch.sh" --rat "$nextrat" --submit "$next" 2>&1 \
     | grep -E "^\[" | tee -a "$LOG" | tail -4
 }
 

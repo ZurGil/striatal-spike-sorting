@@ -132,12 +132,26 @@ tconf="$(dirname "${DATA}")/${SESSION}.trodesconf"
 
 # The DIO, for the session timeline (step 10). Staging copies <sid>.DIO/ in as DIO/;
 # build_session_timeline_data.py looks for <rec_root>/<sid>.DIO beside the .kilosort.
+# Staging does NOT create a DIO/ folder: it copies the Din files flat into the
+# session directory as <sid>.dio_Controller_Din<N>.dat. The old code only looked for
+# a DIO/ subfolder, so on every session the symlink either pointed nowhere or at an
+# empty directory, and step 10 died with "No '*Din*.dat' files found" -- taking step
+# 11a down with it. That had been happening since at least 20261124_125219 (2026-11-25)
+# and the gap was being covered by rebuilding both steps by hand afterwards.
+# So: accept either layout, and build the folder from the flat files when that is
+# what staging left behind.
 dio="$(dirname "${DATA}")/DIO"
-if [ -d "${dio}" ]; then
-    ln -sfn "${dio}" "${REC_ROOT}/${SESSION}.DIO"
+zdio="${REC_ROOT}/${SESSION}.DIO"
+if [ -d "${dio}" ] && ls "${dio}"/*Din*.dat >/dev/null 2>&1; then
+    ln -sfn "${dio}" "${zdio}"
+    echo "DIO: linked the staged DIO/ folder ($(ls "${dio}"/*Din*.dat | wc -l) Din files)"
+elif ls "$(dirname "${DATA}")"/*Din*.dat >/dev/null 2>&1; then
+    rm -rf "${zdio}"; mkdir -p "${zdio}"
+    for f in "$(dirname "${DATA}")"/*Din*.dat; do ln -sfn "${f}" "${zdio}/$(basename "${f}")"; done
+    echo "DIO: built ${SESSION}.DIO from $(ls "${zdio}"/*Din*.dat | wc -l) flat Din files"
 else
-    echo "NOTE: no DIO/ in the staging directory -- the session timeline (step 10) and"
-    echo "      therefore the merge candidates (step 11a) will not run here."
+    echo "NOTE: no Din files anywhere in the staging directory -- the session timeline"
+    echo "      (step 10) and therefore the merge candidates (step 11a) will not run."
 fi
 
 N_UNITS=$(${PY} -c "
@@ -261,11 +275,17 @@ run_step "STEP 6b/11 raw separation metric" \
 # `cluster_points`, and raw_separation_metric reads the same detections. The two
 # coexist -- the windowed clouds supersede the pooled ones only in the panel.
 #
-# Note the argument shape: this script takes --rec-root as a FLAG, not positionally
+# Note the argument shape: this script takes --rec-root as a FLAG, not positionally,
+# and it wants SDIR -- the session dir -- NOT REC_ROOT. The script appends
+# "<sid>.rec/<sid>.kilosort" to whatever it is given, and REC_ROOT already ends in
+# ".rec", so passing REC_ROOT here asked for ".../<sid>.rec/<sid>.rec/<sid>.kilosort"
+# and the step died with "Missing expected folder" on every session from the day 6c
+# was deployed (first seen on 20260911_100049, 2026-12-11). Step 11a below had it
+# right all along -- it passes SDIR.
 # like its neighbours above.
 run_step "STEP 6c/11 windowed cluster points" \
-    "${PY} ${CODE}/build_cluster_windows.py ${SESSION} --rec-root ${REC_ROOT}" \
-    ${PY} "${CODE}/build_cluster_windows.py" "${SESSION}" --rec-root "${REC_ROOT}"
+    "${PY} ${CODE}/build_cluster_windows.py ${SESSION} --rec-root ${SDIR}" \
+    ${PY} "${CODE}/build_cluster_windows.py" "${SESSION}" --rec-root "${SDIR}"
 
 # ---------------------------------------------------------------------------
 # STEPS 7-11  everything the review page needs, computed while the raw file is here.

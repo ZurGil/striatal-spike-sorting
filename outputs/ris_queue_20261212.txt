@@ -1,0 +1,14 @@
+# Written 2026-12-12. Order matters: oldest first within each group.
+#
+# 20260901_085606 is already staged on scratch. Its ks4wf job died on
+# 2026-12-11 at 14:10 after 65 s -- a transient docker-registry timeout pulling
+# zurgil/kilosort4:4.0.24-cu121 -- and its dependent postks job then sat PEND
+# forever, which the old pipeline read as "still running". The orphan is killed
+# and the pipeline now resubmits a dead run once, so this line needs no re-upload.
+20260901_085606
+#
+# Popper, oldest first, as Gil chose on 2026-12-11. Both maps verified on
+# 2026-12-12 against 20261117_084903, whose map is known to reproduce what its
+# own sort consumed: sha 2f142c5a1d60, 384 ch, y 620..4440 um.
+20261119_084707
+20261120_090017
