@@ -9,7 +9,6 @@
   "data/cluster_points/shard_15.json": "outputs/artifact_files_20260911_100049/data/cluster_points/shard_15.json",
   "data/cluster_points/shard_16.json": "outputs/artifact_files_20260911_100049/data/cluster_points/shard_16.json",
   "data/cluster_points/shard_17.json": "outputs/artifact_files_20260911_100049/data/cluster_points/shard_17.json",
-  "data/cluster_points/shard_18.json": "outputs/artifact_files_20260911_100049/data/cluster_points/shard_18.json",
   "data/cluster_points/shard_2.json": "outputs/artifact_files_20260911_100049/data/cluster_points/shard_2.json",
   "data/cluster_points/shard_3.json": "outputs/artifact_files_20260911_100049/data/cluster_points/shard_3.json",
   "data/cluster_points/shard_4.json": "outputs/artifact_files_20260911_100049/data/cluster_points/shard_4.json",
@@ -27,5 +26,7 @@
   "data/raw_traces/shard_13.json": "outputs/artifact_files_20260911_100049/data/raw_traces/shard_13.json",
   "data/raw_traces/shard_14.json": "outputs/artifact_files_20260911_100049/data/raw_traces/shard_14.json",
   "data/raw_traces/shard_15.json": "outputs/artifact_files_20260911_100049/data/raw_traces/shard_15.json",
-  "data/raw_traces/shard_16.json": "outputs/artifact_files_20260911_100049/data/raw_traces/shard_16.json"
+  "data/raw_traces/shard_16.json": "outputs/artifact_files_20260911_100049/data/raw_traces/shard_16.json",
+  "data/raw_traces/shard_17.json": "outputs/artifact_files_20260911_100049/data/raw_traces/shard_17.json",
+  "data/raw_traces/shard_2.json": "outputs/artifact_files_20260911_100049/data/raw_traces/shard_2.json"
 }
