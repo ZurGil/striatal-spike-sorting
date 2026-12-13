@@ -1,4 +1,14 @@
 {
+ "20260901_085606": {
+  "_note": "Published 2026-12-13 from the cluster build build_20261212_2353. This is the RE-SORT at the batch thresholds 9.0/8.0; the original sort used 9.2/7.0, which is why Gil said on 2026-12-12 there was no point reviewing it then. All eleven post-KS steps completed. No verdicts yet.",
+  "merge_verdicts": 0,
+  "read_at": "2026-12-13T09:52:49-06:00",
+  "reassignments": 0,
+  "review_finished": false,
+  "units": 414,
+  "url": "https://claude.ai/artifact/4bQ9KydD9tQaxV2RLsp59V",
+  "verdicts": 0
+ },
  "20260911_100049": {
   "_note": "264 of 466 units judged (152 mua, 112 good, no noise); 202 left on their automatic label. 40 pairs -> 21 merge groups. Dumped and synced 2026-12-11; one reassignment region not applied.",
   "merge_verdicts": 40,
@@ -128,7 +138,27 @@
   "url": "https://claude.ai/artifact/BwNkkZPecxPv8295G7msxH",
   "verdicts": 309
  },
- "_checked": "2026-12-10T19:10:00",
+ "20261119_084707": {
+  "_note": "Published 2026-12-13 from the cluster build build_20261213_0219. First Popper session whose post-KS run completed ALL eleven steps -- the session timeline and merge panel are present, which they were not on 20261117 or 20261118. No verdicts yet.",
+  "merge_verdicts": 0,
+  "read_at": "2026-12-13T09:52:49-06:00",
+  "reassignments": 0,
+  "review_finished": false,
+  "units": 493,
+  "url": "https://claude.ai/artifact/Xth1QTkw2QTNaYBa8zhnTc",
+  "verdicts": 0
+ },
+ "20261120_090017": {
+  "_note": "Published 2026-12-13 from the cluster build build_20261213_0711. All eleven post-KS steps completed. No verdicts yet.",
+  "merge_verdicts": 0,
+  "read_at": "2026-12-13T09:52:49-06:00",
+  "reassignments": 0,
+  "review_finished": false,
+  "units": 452,
+  "url": "https://claude.ai/artifact/KpJE4c9wYsTUfGZFErrtD9",
+  "verdicts": 0
+ },
+ "_checked": "2026-12-13T09:52:49-06:00",
  "_collections": [
   "verdicts",
   "merge_verdicts",

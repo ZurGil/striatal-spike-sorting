@@ -7,8 +7,25 @@
 # and the pipeline now resubmits a dead run once, so this line needs no re-upload.
 20260901_085606
 #
-# Popper, oldest first, as Gil chose on 2026-12-11. Both maps verified on
-# 2026-12-12 against 20261117_084903, whose map is known to reproduce what its
-# own sort consumed: sha 2f142c5a1d60, 384 ch, y 620..4440 um.
+# Popper, oldest first, as Gil chose on 2026-12-11.
 20261119_084707
 20261120_090017
+#
+# Added 2026-12-13 by the two-day check. All three sorted and their review
+# tools are built, so the three below are the next Popper sessions by date.
+#
+# 20261125_092028 and 20261130_084223 had NO probe map in D:\Gil\probe_maps\
+# Popper, and the upload script does not invent one -- it would have reported
+# them MISSING and skipped them. make_probe_maps_batch.py derived all 17 Popper
+# maps from each session's OWN channelmap_probe1.dat (never from the date), and
+# every one came out byte-identical: sha 6aea71310626, 384 ch, x 2426..2474,
+# y 620..4440 um.
+#
+# Verified the strong way rather than against another map file: the regenerated
+# map's chanMap, xc and yc are identical to the channel_map.npy and
+# channel_positions.npy that 20261117_084903, 20261119_084707 and 20261120_090017
+# each actually consumed, as those files sit in their finished kilosort4 output
+# on Z. That compares against ground truth, not against a sibling.
+20261123_090039
+20261125_092028
+20261130_084223

@@ -12,9 +12,11 @@ three collections to `<session>.kilosort/review/verdicts/` on Z.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Popper | `20261117_084903` | 474 | 9.0 / 8.0 | yes (20261202_1140) | 309 | 160 | 144 | 5 | 72 | 12 | yes | yes | yes (`synced`) | pass (100% matched, 31 ms worst-case, 753/753 trials) | ok (11.0% catch, error wait 6.54s) | no | **SAVED, REVIEW CLOSED** |
 | Popper | `20261118_090757` | 465 | 9.0 / 8.0 | yes (20261211_1135) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
+| Popper | `20261119_084707` | 493 | 9.0 / 8.0 | yes (20261213_0219) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
+| Popper | `20261120_090017` | 452 | 9.0 / 8.0 | yes (20261213_0711) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
 | Popper | `20261124_125219` | 503 | 9.0 / 8.0 | yes (20261211_1135) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
-| Shamir | `20260901_085606` | 155 | 9.2 / 7.0 | **no** | 0 | 0 | 0 | 0 | 0 | 0 | no | no | yes (`synced`) | pass (100% matched, 48 ms worst-case, 733/733 trials) | ok (15.7% catch, error wait 5.27s) | no | **NOT REVIEWED** |
-| Shamir | `20260911_100049` | 466 | 9.2 / 7.0 | yes (20261211_1117) | 264 | 112 | 152 | 0 | 40 | 7 | yes | yes | yes (`synced`) | pass (100% matched, 33 ms worst-case, 1023/1023 trials) | ok (15.3% catch, error wait 5.86s) | no | **SAVED, REVIEW CLOSED** |
+| Shamir | `20260901_085606` | 414 | 9.0 / 8.0 | yes (20261212_2353) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | yes (`synced_th9.2-7.0_presort`) | pass (100% matched, 48 ms worst-case, 733/733 trials) | ok (15.7% catch, error wait 5.27s) | no | **NOT REVIEWED** |
+| Shamir | `20260911_100049` | 435 | 9.0 / 8.0 | yes (20261212_2023) | 264 | 0 | 0 | 0 | 0 | 0 | no | yes | yes (`synced_th9.2-7.0_presort`) | pass (100% matched, 33 ms worst-case, 1023/1023 trials) | ok (15.3% catch, error wait 5.86s) | no | **DRIFTED** |
 | Shamir | `20260914_122553` | 454 | 9.0 / 8.0 | yes (20261117_0948) | 264 | 137 | 127 | 0 | 31 | 29 | yes | yes | yes (`synced`) | pass (100% matched, 33 ms worst-case, 547/547 trials) | ok (13.3% catch, error wait 4.96s) | no | **SAVED, REVIEW CLOSED** |
 | Shamir | `20260915_084812 [from concat]` | 465 | 9.0 / 8.0 | **no** | 322 | 161 | 159 | 2 | 33 | 26 | yes | yes | yes (`synced_from_concat`) | pass (100% matched, 40 ms worst-case, 360/360 trials) | ok (15.0% catch, error wait 5.45s) | no | **HALF OF A JOIN** |
 | Shamir | `20260915_084812_103710_concat` | 465 | 9.0 / 8.0 | **no** | 322 | 161 | 159 | 2 | 33 | 26 | yes | yes | yes, through its halves (`20260915_084812`, `20260915_103710`) | pass (100% matched, 40 ms worst-case, 360/360 trials) | ok (15.0% catch, error wait 5.45s) | yes | **SAVED, REVIEW CLOSED** |
@@ -62,6 +64,26 @@ group column in `cluster_info.tsv`. A session can have one without the other.
 - nothing saved on Z for this session yet
 - verdicts applied into `cluster_info.tsv`: **no**
 
+### 20261119_084707  (Popper)
+
+- NOT REVIEWED -- the page is open and empty
+- 493 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: not done (22 Bpod files available for this rat)
+- review tool built on Z: `Z:\Gil\Popper\20261119_084707.rec\20261119_084707.kilosort\review\tool\build_20261213_0219` (1 build kept) -- page yes, merge candidates yes, 20 raw-trace shard(s)
+- review page: https://claude.ai/artifact/Xth1QTkw2QTNaYBa8zhnTc
+- nothing saved on Z for this session yet
+- verdicts applied into `cluster_info.tsv`: **no**
+
+### 20261120_090017  (Popper)
+
+- NOT REVIEWED -- the page is open and empty
+- 452 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: not done (22 Bpod files available for this rat)
+- review tool built on Z: `Z:\Gil\Popper\20261120_090017.rec\20261120_090017.kilosort\review\tool\build_20261213_0711` (1 build kept) -- page yes, merge candidates yes, 19 raw-trace shard(s)
+- review page: https://claude.ai/artifact/KpJE4c9wYsTUfGZFErrtD9
+- nothing saved on Z for this session yet
+- verdicts applied into `cluster_info.tsv`: **no**
+
 ### 20261124_125219  (Popper)
 
 - NOT REVIEWED -- no verdicts anywhere
@@ -74,23 +96,22 @@ group column in `cluster_info.tsv`. A session can have one without the other.
 
 ### 20260901_085606  (Shamir)
 
-- NOT REVIEWED -- no verdicts anywhere
-- 155 units, Kilosort thresholds 9.2 / 7.0
-- Bpod sync: **done** -- `synced`
-- review tool built on Z: **no** -- `build_review_for_session.py 20260901_085606` has not been run
-- review page: **none built yet**
+- NOT REVIEWED -- the page is open and empty
+- 414 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: **done** -- `synced_th9.2-7.0_presort`
+- review tool built on Z: `Z:\Gil\Shamir_1\20260901_085606.rec\20260901_085606.kilosort\review\tool\build_20261212_2353` (1 build kept) -- page yes, merge candidates yes, 17 raw-trace shard(s)
+- review page: https://claude.ai/artifact/4bQ9KydD9tQaxV2RLsp59V
 - nothing saved on Z for this session yet
 - verdicts applied into `cluster_info.tsv`: **no**
 
 ### 20260911_100049  (Shamir)
 
-- SAVED, REVIEW CLOSED -- Gil called this review finished: 264 of 466 units carry a verdict, all of them on Z; the other 202 were left on their automatic label
-- 466 units, Kilosort thresholds 9.2 / 7.0
-- Bpod sync: **done** -- `synced`
-- review tool built on Z: `Z:\Gil\Shamir_1\20260911_100049.rec\20260911_100049.kilosort\review\tool\build_20261211_1117` (2 builds kept) -- page yes, merge candidates yes, 19 raw-trace shard(s)
+- DRIFTED -- the page has 264, Z has 0 -- 264 decisions exist only in the browser database
+- 435 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: **done** -- `synced_th9.2-7.0_presort`
+- review tool built on Z: `Z:\Gil\Shamir_1\20260911_100049.rec\20260911_100049.kilosort\review\tool\build_20261212_2023` (1 build kept) -- page yes, merge candidates yes, 18 raw-trace shard(s)
 - review page: https://claude.ai/artifact/1WbhVoKjkHcovYVGujoV4E
-- on Z: 264 unit verdicts (good 112, mua 152), 40 merge verdicts (merge 37, separate 1, unsure 2), 7 trial selections
-- `Z:\Gil\Shamir_1\20260911_100049.rec\20260911_100049.kilosort\review\verdicts`
+- nothing saved on Z for this session yet
 - verdicts applied into `cluster_info.tsv`: yes
 
 ### 20260914_122553  (Shamir)
