@@ -227,10 +227,18 @@
       "row_id": "20261123_090039",
       "n_units": 443,
       "thresholds": "9.0 / 8.0",
-      "artifact": null,
+      "artifact": "https://claude.ai/artifact/KNqjfAFXLyrGosEyeNX8wh",
       "tools": [],
       "verdicts_dir": null,
-      "review_tool": null,
+      "review_tool": {
+        "build": "20261214_1146",
+        "layout": "build",
+        "path": "Z:\\Gil\\Popper\\20261123_090039.rec\\20261123_090039.kilosort\\review\\tool\\build_20261214_1146",
+        "n_builds": 1,
+        "page": true,
+        "merge_candidates": true,
+        "raw_shards": 18
+      },
       "cluster_info": true,
       "superseded_by": null,
       "joins": null,
@@ -248,12 +256,12 @@
       "catch": [],
       "snapshots": [],
       "modulation": null,
-      "live_verdicts": null,
+      "live_verdicts": 0,
       "live_merges": null,
       "live_trials": null,
       "review_finished": false,
       "state": "NOT REVIEWED",
-      "state_why": "no verdicts anywhere"
+      "state_why": "the page is open and empty"
     },
     {
       "rat": "Popper",
