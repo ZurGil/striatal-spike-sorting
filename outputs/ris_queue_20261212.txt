@@ -29,3 +29,12 @@
 20261123_090039
 20261125_092028
 20261130_084223
+#
+# Added 2026-12-14 by the two-day check, Popper oldest first, after
+# 20261123/20261125/20261130 came home and the queue emptied. All three have a
+# probe map in D:\Gil\probe_maps\Popper hashing 6aea71310626, the same map every
+# other Popper session uses, and probe1.dat already extracted on Z (299, 336 and
+# 357 GB). Two on scratch at a time, so they go up one behind the other.
+20261201_102341
+20261202_083201
+20261203_095409

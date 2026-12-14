@@ -172,6 +172,20 @@
   "url": "https://claude.ai/artifact/Vybaizbts5BLDpyw4x8cnY",
   "verdicts": 0
  },
+ "20261125_092028": {
+  "_note": "published 2026-12-14 from build_20261213_1801, 42 files, 20+20 shards, 3527 pairs",
+  "review_finished": false,
+  "units": 493,
+  "url": "https://claude.ai/artifact/KUpPFBSo2hCLDYLGuYBxqv",
+  "verdicts": 0
+ },
+ "20261130_084223": {
+  "_note": "published 2026-12-14 from build_20261213_2257, 42 files, 20+20 shards, 3551 pairs",
+  "review_finished": false,
+  "units": 485,
+  "url": "https://claude.ai/artifact/LVuGmDtL5ENtu5YFgbPnci",
+  "verdicts": 0
+ },
  "_checked": "2026-12-13T09:52:49-06:00",
  "_collections": [
   "verdicts",

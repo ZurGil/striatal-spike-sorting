@@ -223,9 +223,34 @@ def main():
     row_of[uids] = np.arange(len(uids))
     print("spikes: %d across %d clusters" % (len(spike_samples), len(uids)))
 
+    # Kilosort can put a spike at sample index == the sample count, one past the
+    # last row of the timestamps memmap, and indexing it crashed the whole step
+    # on 20261123_090039 after it had binned 20 of 20.5 million spikes (IndexError:
+    # index 475299998 is out of bounds for axis 0 with size 475299998). That took
+    # step 11a down with it, since merge candidates require this file. A spike on
+    # the boundary is a rounding artifact at the end of the recording, so it is
+    # pulled back onto the last sample -- but only a boundary spike. Anything
+    # further out means the timestamps file does not belong to this sort, which
+    # must not be papered over.
+    n_ts = len(ts_map)
+    past = spike_samples.astype(np.int64) - (n_ts - 1)
+    n_past = int((past > 0).sum())
+    if n_past:
+        worst = int(past.max())
+        if worst > 30 or n_past > max(10, len(spike_samples) // 100000):
+            raise ValueError(
+                "%d spike(s) sit past the end of the timestamps file, the worst by "
+                "%d samples (%.1f ms). That is too far to be a boundary artifact: "
+                "check that %s belongs to this sort."
+                % (n_past, worst, 1000.0 * worst / fs,
+                   os.path.join(ks_dir, "spike_times.npy")))
+        print("  %d spike(s) sat up to %d sample(s) past the end of the recording "
+              "-- pulled onto the last sample" % (n_past, worst))
+
     flat = np.zeros(len(uids) * n_bins, dtype=np.int64)
     for i in range(0, len(spike_samples), CHUNK):
         s = spike_samples[i:i + CHUNK].astype(np.int64)
+        np.clip(s, 0, n_ts - 1, out=s)
         abs_t = ts_map[s].astype(np.float64) / fs          # the offset correction
         b = np.floor((abs_t - t0) / bin_s).astype(np.int64)
         np.clip(b, 0, n_bins - 1, out=b)
