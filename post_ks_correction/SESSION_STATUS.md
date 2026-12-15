@@ -14,7 +14,12 @@ three collections to `<session>.kilosort/review/verdicts/` on Z.
 | Popper | `20261118_090757` | 465 | 9.0 / 8.0 | yes (20261211_1135) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
 | Popper | `20261119_084707` | 493 | 9.0 / 8.0 | yes (20261213_0219) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
 | Popper | `20261120_090017` | 452 | 9.0 / 8.0 | yes (20261213_0711) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
+| Popper | `20261123_090039` | 443 | 9.0 / 8.0 | yes (20261214_1146) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
 | Popper | `20261124_125219` | 503 | 9.0 / 8.0 | yes (20261211_1135) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
+| Popper | `20261125_092028` | 493 | 9.0 / 8.0 | yes (20261213_1801) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
+| Popper | `20261130_084223` | 485 | 9.0 / 8.0 | yes (20261213_2257) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
+| Popper | `20261201_102341` | 451 | 9.0 / 8.0 | yes (20261214_1923) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
+| Popper | `20261202_083201` | 438 | 9.0 / 8.0 | yes (20261214_2105) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | no | -- | -- | no | **NOT REVIEWED** |
 | Shamir | `20260901_085606` | 414 | 9.0 / 8.0 | yes (20261212_2353) | 0 | 0 | 0 | 0 | 0 | 0 | no | no | yes (`synced_th9.2-7.0_presort`) | pass (100% matched, 48 ms worst-case, 733/733 trials) | ok (15.7% catch, error wait 5.27s) | no | **NOT REVIEWED** |
 | Shamir | `20260911_100049` | 435 | 9.0 / 8.0 | yes (20261212_2023) | 264 | 0 | 0 | 0 | 0 | 0 | no | yes | yes (`synced_th9.2-7.0_presort`) | pass (100% matched, 33 ms worst-case, 1023/1023 trials) | ok (15.3% catch, error wait 5.86s) | no | **DRIFTED** |
 | Shamir | `20260914_122553` | 454 | 9.0 / 8.0 | yes (20261117_0948) | 264 | 137 | 127 | 0 | 31 | 29 | yes | yes | yes (`synced`) | pass (100% matched, 33 ms worst-case, 547/547 trials) | ok (13.3% catch, error wait 4.96s) | no | **SAVED, REVIEW CLOSED** |
@@ -56,11 +61,11 @@ group column in `cluster_info.tsv`. A session can have one without the other.
 
 ### 20261118_090757  (Popper)
 
-- NOT REVIEWED -- no verdicts anywhere
+- NOT REVIEWED -- the page is open and empty
 - 465 units, Kilosort thresholds 9.0 / 8.0
 - Bpod sync: not done (22 Bpod files available for this rat)
 - review tool built on Z: `Z:\Gil\Popper\20261118_090757.rec\20261118_090757.kilosort\review\tool\build_20261211_1135` (2 builds kept) -- page yes, merge candidates yes, 19 raw-trace shard(s)
-- review page: **none built yet**
+- review page: https://claude.ai/artifact/6Tmu6dAZuW4bEFqVJ2Tuy5
 - nothing saved on Z for this session yet
 - verdicts applied into `cluster_info.tsv`: **no**
 
@@ -84,13 +89,63 @@ group column in `cluster_info.tsv`. A session can have one without the other.
 - nothing saved on Z for this session yet
 - verdicts applied into `cluster_info.tsv`: **no**
 
+### 20261123_090039  (Popper)
+
+- NOT REVIEWED -- the page is open and empty
+- 443 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: not done (22 Bpod files available for this rat)
+- review tool built on Z: `Z:\Gil\Popper\20261123_090039.rec\20261123_090039.kilosort\review\tool\build_20261214_1146` (1 build kept) -- page yes, merge candidates yes, 18 raw-trace shard(s)
+- review page: https://claude.ai/artifact/KNqjfAFXLyrGosEyeNX8wh
+- nothing saved on Z for this session yet
+- verdicts applied into `cluster_info.tsv`: **no**
+
 ### 20261124_125219  (Popper)
 
-- NOT REVIEWED -- no verdicts anywhere
+- NOT REVIEWED -- the page is open and empty
 - 503 units, Kilosort thresholds 9.0 / 8.0
 - Bpod sync: not done (22 Bpod files available for this rat)
 - review tool built on Z: `Z:\Gil\Popper\20261124_125219.rec\20261124_125219.kilosort\review\tool\build_20261211_1135` (1 build kept) -- page yes, merge candidates yes, 21 raw-trace shard(s)
-- review page: **none built yet**
+- review page: https://claude.ai/artifact/Vybaizbts5BLDpyw4x8cnY
+- nothing saved on Z for this session yet
+- verdicts applied into `cluster_info.tsv`: **no**
+
+### 20261125_092028  (Popper)
+
+- NOT REVIEWED -- the page is open and empty
+- 493 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: not done (22 Bpod files available for this rat)
+- review tool built on Z: `Z:\Gil\Popper\20261125_092028.rec\20261125_092028.kilosort\review\tool\build_20261213_1801` (1 build kept) -- page yes, merge candidates yes, 20 raw-trace shard(s)
+- review page: https://claude.ai/artifact/KUpPFBSo2hCLDYLGuYBxqv
+- nothing saved on Z for this session yet
+- verdicts applied into `cluster_info.tsv`: **no**
+
+### 20261130_084223  (Popper)
+
+- NOT REVIEWED -- the page is open and empty
+- 485 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: not done (22 Bpod files available for this rat)
+- review tool built on Z: `Z:\Gil\Popper\20261130_084223.rec\20261130_084223.kilosort\review\tool\build_20261213_2257` (1 build kept) -- page yes, merge candidates yes, 20 raw-trace shard(s)
+- review page: https://claude.ai/artifact/LVuGmDtL5ENtu5YFgbPnci
+- nothing saved on Z for this session yet
+- verdicts applied into `cluster_info.tsv`: **no**
+
+### 20261201_102341  (Popper)
+
+- NOT REVIEWED -- the page is open and empty
+- 451 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: not done (22 Bpod files available for this rat)
+- review tool built on Z: `Z:\Gil\Popper\20261201_102341.rec\20261201_102341.kilosort\review\tool\build_20261214_1923` (1 build kept) -- page yes, merge candidates yes, 19 raw-trace shard(s)
+- review page: https://claude.ai/artifact/K2nKFtUofa4U5HJHzejDvQ
+- nothing saved on Z for this session yet
+- verdicts applied into `cluster_info.tsv`: **no**
+
+### 20261202_083201  (Popper)
+
+- NOT REVIEWED -- the page is open and empty
+- 438 units, Kilosort thresholds 9.0 / 8.0
+- Bpod sync: not done (22 Bpod files available for this rat)
+- review tool built on Z: `Z:\Gil\Popper\20261202_083201.rec\20261202_083201.kilosort\review\tool\build_20261214_2105` (1 build kept) -- page yes, merge candidates yes, 18 raw-trace shard(s)
+- review page: https://claude.ai/artifact/QDfVnei73qbSu5Q53oqHke
 - nothing saved on Z for this session yet
 - verdicts applied into `cluster_info.tsv`: **no**
 

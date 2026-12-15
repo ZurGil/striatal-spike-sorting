@@ -200,5 +200,19 @@
   "trial_selections"
  ],
  "_fields": "verdicts / merge_verdicts / trial_selections are document counts read live from the page's database. review_finished is Gil's own word for 'I am done with this session', which is not the same as every unit carrying a verdict -- he stops when what is left is automatic MUA he does not intend to label.",
- "_what": "Document counts read live from each review page's own database on claude.ai, using the Artifact data tooling. Python cannot reach those databases, so this file is how the counts get into scripts/session_status_report.py. Re-read the pages and rewrite this file whenever Gil says he has done more reviewing."
+ "_what": "Document counts read live from each review page's own database on claude.ai, using the Artifact data tooling. Python cannot reach those databases, so this file is how the counts get into scripts/session_status_report.py. Re-read the pages and rewrite this file whenever Gil says he has done more reviewing.",
+ "20261201_102341": {
+  "url": "https://claude.ai/artifact/K2nKFtUofa4U5HJHzejDvQ",
+  "units": 451,
+  "verdicts": 0,
+  "review_finished": false,
+  "_note": "published 2026-12-15 from build_20261214_1923; 451/451 units with raw traces, 2864 merge pairs"
+ },
+ "20261202_083201": {
+  "url": "https://claude.ai/artifact/QDfVnei73qbSu5Q53oqHke",
+  "units": 438,
+  "verdicts": 0,
+  "review_finished": false,
+  "_note": "published 2026-12-15 from build_20261214_2105; 438/438 units with raw traces, 2719 merge pairs"
+ }
 }

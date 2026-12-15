@@ -38,3 +38,13 @@
 20261201_102341
 20261202_083201
 20261203_095409
+#
+# Added 2026-12-15 by the two-day check, Popper oldest first. 20261201 and
+# 20261202 came home overnight and 20261203 is still on the cluster, so the
+# queue needed refilling. Both of these read map A out of their own .rec header
+# (fingerprint 55698a66f4e9, coord_dv 620..4440 um), the same map all 18 Popper
+# sessions use -- that header fingerprint is the real test; the per-session
+# channelmap_probe1.dat hashes differ by header noise and mean nothing.
+# probe1.dat already on Z: 329 GB and 346 GB.
+20261204_091525
+20261207_083914
