@@ -1,0 +1,16 @@
+VERDICT DUMP -- 20261203_095409
+written 2026-12-16T12:23:46 from the review tool's live database
+source  (not recorded -- pass --source next time)
+        collections verdicts, merge_verdicts, trial_selections, reassignments
+
+unit verdicts       305   {'good': 128, 'mua': 175, 'noise': 2}
+merge verdicts       75   {'merge': 71, 'separate': 3, 'unsure': 1}
+trial selections     18
+reassignments         0   none
+
+sha256                                                            file
+a220bcd9f826bb48da7e05714aeafc38a240d418225bca8008a4e4292d2117a5  verdicts.json  18370 bytes
+95dc489675ce6a2e62104e1bed6638dea07952d37d635fd5293af200c1f0b4db  merge_verdicts.json  27951 bytes
+9428f608b0122b48076944a0f1af82c51c10bcd769574edf5ab2e0756fced445  trial_selections.json  9106 bytes
+44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a  reassignments.json  2 bytes
+92526dc1223efb5e13be251a7b8b19ba801963f9fd61be320be6cc0ac568b41c  manual_verdicts.csv  6793 bytes
