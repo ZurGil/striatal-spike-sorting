@@ -48,3 +48,19 @@
 # probe1.dat already on Z: 329 GB and 346 GB.
 20261204_091525
 20261207_083914
+#
+# Added 2026-12-15 on Gil's word: run the full sort-and-review pipeline for the
+# seven remaining Popper sessions. 20261207_083914 was already queued above, so
+# these are the other six, oldest first. All seven checked before queueing:
+# probe1.dat 303-349 GB and timestamps.dat on Z, a channelmap_probe1.dat and the
+# .rec present, none of them sorted already, and every one reads map A out of its
+# own .rec header (fingerprint 55698a66f4e9, coord_dv 620..4440 um) -- the same
+# map all 19 Popper sessions use. The trodesconf each post-sort run needs is
+# carved from the .rec header by ris_upload_batch.sh, so nothing to stage by hand.
+# 20261214 and 20261215 were archived to Z and verified on their recording days.
+20261208_115928
+20261209_095122
+20261210_083923
+20261211_095548
+20261214_110314
+20261215_100837
