@@ -1,0 +1,122 @@
+[
+{
+"as": "index.html",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\unit_review_tool_20261208_115928.html"
+},
+{
+"as": "data/cluster_points/shard_0.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_0.json"
+},
+{
+"as": "data/cluster_points/shard_1.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_1.json"
+},
+{
+"as": "data/cluster_points/shard_10.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_10.json"
+},
+{
+"as": "data/cluster_points/shard_11.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_11.json"
+},
+{
+"as": "data/cluster_points/shard_12.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_12.json"
+},
+{
+"as": "data/cluster_points/shard_13.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_13.json"
+},
+{
+"as": "data/cluster_points/shard_14.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_14.json"
+},
+{
+"as": "data/cluster_points/shard_15.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_15.json"
+},
+{
+"as": "data/cluster_points/shard_16.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_16.json"
+},
+{
+"as": "data/cluster_points/shard_17.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_17.json"
+},
+{
+"as": "data/cluster_points/shard_2.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_2.json"
+},
+{
+"as": "data/cluster_points/shard_3.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_3.json"
+},
+{
+"as": "data/cluster_points/shard_4.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_4.json"
+},
+{
+"as": "data/cluster_points/shard_5.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_5.json"
+},
+{
+"as": "data/cluster_points/shard_6.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_6.json"
+},
+{
+"as": "data/cluster_points/shard_7.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_7.json"
+},
+{
+"as": "data/cluster_points/shard_8.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_8.json"
+},
+{
+"as": "data/cluster_points/shard_9.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\cluster_points\\shard_9.json"
+},
+{
+"as": "data/merge_candidates.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\merge_candidates_20261208_115928.json"
+},
+{
+"as": "data/raw_traces/shard_0.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_0.json"
+},
+{
+"as": "data/raw_traces/shard_1.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_1.json"
+},
+{
+"as": "data/raw_traces/shard_10.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_10.json"
+},
+{
+"as": "data/raw_traces/shard_11.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_11.json"
+},
+{
+"as": "data/raw_traces/shard_12.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_12.json"
+},
+{
+"as": "data/raw_traces/shard_13.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_13.json"
+},
+{
+"as": "data/raw_traces/shard_14.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_14.json"
+},
+{
+"as": "data/raw_traces/shard_15.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_15.json"
+},
+{
+"as": "data/raw_traces/shard_16.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_16.json"
+},
+{
+"as": "data/raw_traces/shard_17.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_17.json"
+}
+]

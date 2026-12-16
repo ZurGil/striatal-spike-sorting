@@ -1,0 +1,34 @@
+[
+{
+"as": "data/raw_traces/shard_2.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_2.json"
+},
+{
+"as": "data/raw_traces/shard_3.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_3.json"
+},
+{
+"as": "data/raw_traces/shard_4.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_4.json"
+},
+{
+"as": "data/raw_traces/shard_5.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_5.json"
+},
+{
+"as": "data/raw_traces/shard_6.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_6.json"
+},
+{
+"as": "data/raw_traces/shard_7.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_7.json"
+},
+{
+"as": "data/raw_traces/shard_8.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_8.json"
+},
+{
+"as": "data/raw_traces/shard_9.json",
+"path": "D:\\Gil\\spike_sorting_agent\\outputs\\artifact_files_20261208_115928\\data\\raw_traces\\shard_9.json"
+}
+]
